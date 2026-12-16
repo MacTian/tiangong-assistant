@@ -106,4 +106,4 @@ tiangong-assistant/
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
