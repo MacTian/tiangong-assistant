@@ -1,4 +1,4 @@
-// miniprogram/pages/chat/chat.js
+﻿// miniprogram/pages/chat/chat.js
 const api = require('../../utils/api');
 const storage = require('../../utils/storage');
 const { generateId } = require('../../utils/format');
@@ -53,6 +53,7 @@ Page({
   async doAsk(question) {
     const loadingMsg = { role: 'assistant', content: '', time: new Date().toISOString() };
     const messages = [...this.data.messages, loadingMsg];
+    const loadingIdx = messages.length - 1;
     this.setData({ messages });
 
     try {
@@ -65,11 +66,14 @@ Page({
         time: new Date().toISOString()
       };
 
-      const finalMessages = [...this.data.messages, aiMsg];
+      // 替换 loading 占位消息
+      const finalMessages = messages.map((msg, i) =>
+        i === loadingIdx ? aiMsg : msg
+      );
       this.setData({
         messages: finalMessages,
         loading: false,
-        scrollToId: `msg-${finalMessages.length - 1}`
+        scrollToId: 'msg-' + loadingIdx
       });
 
       this.saveMessages(finalMessages);
@@ -79,7 +83,10 @@ Page({
         content: '请求失败，请稍后重试。',
         time: new Date().toISOString()
       };
-      const finalMessages = [...this.data.messages, errorMsg];
+      // 替换 loading 占位消息
+      const finalMessages = messages.map((msg, i) =>
+        i === loadingIdx ? errorMsg : msg
+      );
       this.setData({ messages: finalMessages, loading: false });
       this.saveMessages(finalMessages);
     }
@@ -99,8 +106,10 @@ Page({
   onFeedback(e) {
     const idx = e.currentTarget.dataset.index;
     const value = e.currentTarget.dataset.value;
-    const key = `messages[${idx}].feedback`;
+    const key = 'messages[' + idx + '].feedback';
     this.setData({ [key]: value });
+    // 持久化反馈状态
+    this.saveMessages(this.data.messages);
   },
 
   onSourceTap(e) {

@@ -11,7 +11,7 @@
     "color": "#999999",
     "selectedColor": "#07c160",
     "backgroundColor": "#ffffff",
-    "borderStyle": "black",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
@@ -44,7 +44,8 @@
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTitleText": "天工助手",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f5f5f5"
+    "backgroundColor": "#f7f8fa"
   },
-  "sitemapLocation": "sitemap.json"
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
 }

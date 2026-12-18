@@ -3,40 +3,88 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 4px 0;
+}
+
+.setting-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.setting-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+}
+
+.setting-icon text {
+  font-size: 32rpx;
+}
+
+.auth-icon {
+  background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+}
+
+.auth-icon.disconnected {
+  background: linear-gradient(135deg, #ffebee, #ffcdd2);
+}
+
+.sync-icon {
+  background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+}
+
+.danger-icon {
+  background: linear-gradient(135deg, #ffebee, #ffcdd2);
+}
+
+.about-icon {
+  background: linear-gradient(135deg, #f3e5f5, #e1bee7);
 }
 
 .setting-label {
-  font-size: 15px;
-  color: #333;
+  display: block;
+  font-size: 30rpx;
+  color: #1a1a1a;
+  font-weight: 500;
 }
 
 .setting-label.danger {
   color: #fa5151;
 }
 
-.setting-value {
-  font-size: 14px;
+.setting-desc {
+  display: block;
+  font-size: 24rpx;
   color: #999;
+  margin-top: 4rpx;
 }
 
-.setting-value.connected {
+.setting-desc.connected {
   color: #07c160;
 }
 
-.setting-value.disconnected {
-  color: #fa5151;
+.setting-arrow {
+  font-size: 36rpx;
+  color: #ddd;
+  font-weight: 300;
+  flex-shrink: 0;
 }
 
-.setting-arrow {
-  font-size: 18px;
-  color: #ccc;
+.setting-item:active {
+  opacity: 0.7;
+}
+
+.footer {
+  text-align: center;
+  padding: 60rpx 0 40rpx;
 }
 
 .version-text {
-  display: block;
-  text-align: center;
-  font-size: 12px;
+  font-size: 24rpx;
   color: #ccc;
-  margin-top: 40px;
 }

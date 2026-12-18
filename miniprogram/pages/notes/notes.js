@@ -1,4 +1,4 @@
-// miniprogram/pages/notes/notes.js
+﻿// miniprogram/pages/notes/notes.js
 const api = require('../../utils/api');
 
 Page({
@@ -49,10 +49,12 @@ Page({
   },
 
   onSectionTap(e) {
-    const section = e.currentTarget.dataset.section;
-    const notebook = e.currentTarget.dataset.notebook;
+    const sectionId = e.currentTarget.dataset.sectionid;
+    const notebookId = e.currentTarget.dataset.notebookid;
+    const sectionName = e.currentTarget.dataset.sectionname;
+    const notebookName = e.currentTarget.dataset.notebookname;
     wx.navigateTo({
-      url: `/pages/note-detail/note-detail?sectionId=${section.id}&notebookId=${notebook.id}&sectionName=${section.name}&notebookName=${notebook.name}`
+      url: '/pages/note-detail/note-detail?sectionId=' + sectionId + '&notebookId=' + notebookId + '&sectionName=' + encodeURIComponent(sectionName) + '&notebookName=' + encodeURIComponent(notebookName)
     });
   }
 });

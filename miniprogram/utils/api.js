@@ -1,4 +1,4 @@
-// miniprogram/utils/api.js
+﻿// miniprogram/utils/api.js
 function callCloudFunction(name, data = {}) {
   return new Promise((resolve, reject) => {
     wx.cloud.callFunction({
@@ -31,8 +31,12 @@ module.exports = {
     return callCloudFunction('getPageDetail', { pageId });
   },
 
-  syncNotes() {
-    return callCloudFunction('syncNotes');
+  syncNotes(notebookIds = null) {
+    const data = {};
+    if (notebookIds) {
+      data.notebookIds = notebookIds;
+    }
+    return callCloudFunction('syncNotes', data);
   },
 
   getSyncLogs(limit = 20) {
@@ -49,5 +53,9 @@ module.exports = {
 
   clearKnowledgeBase() {
     return callCloudFunction('clearKnowledgeBase');
+  },
+
+  getKnowledgeBaseStats() {
+    return callCloudFunction('getKnowledgeBaseStats');
   }
 };

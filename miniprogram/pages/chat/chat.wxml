@@ -1,33 +1,49 @@
-<!-- miniprogram/pages/chat/chat.wxml -->
+﻿<!-- miniprogram/pages/chat/chat.wxml -->
 <scroll-view
   class="chat-scroll"
   scroll-y
   scroll-into-view="{{scrollToId}}"
   scroll-with-animation
+  enhanced
+  show-scrollbar="{{false}}"
 >
   <view class="chat-container">
+    <!-- Date divider -->
+    <view class="date-divider" wx:if="{{messages.length > 0}}">
+      <text class="date-text">{{messages[0].time}}</text>
+    </view>
+
     <block wx:for="{{messages}}" wx:key="index">
-      <!-- 用户消息 -->
+      <!-- User message -->
       <view class="msg-row msg-right" wx:if="{{item.role === 'user'}}">
+        <view class="msg-avatar avatar-user">
+          <text>我</text>
+        </view>
         <view class="bubble bubble-user">
           <text>{{item.content}}</text>
         </view>
       </view>
 
-      <!-- AI 消息 -->
+      <!-- AI message -->
       <view class="msg-row msg-left" wx:if="{{item.role === 'assistant'}}">
-        <view class="bubble bubble-ai">
-          <text wx:if="{{item.content}}">{{item.content}}</text>
-          <view wx:else class="typing-indicator">
-            <view class="dot"></view>
-            <view class="dot"></view>
-            <view class="dot"></view>
-          </view>
+        <view class="msg-avatar avatar-ai">
+          <text>AI</text>
         </view>
-        <!-- 来源引用 -->
-        <block wx:if="{{item.sources && item.sources.length > 0}}">
-          <view class="sources">
-            <text class="sources-title">📄 来源：</text>
+        <view class="bubble-content">
+          <view class="bubble bubble-ai">
+            <text wx:if="{{item.content}}">{{item.content}}</text>
+            <view wx:else class="typing-indicator">
+              <view class="dot"></view>
+              <view class="dot"></view>
+              <view class="dot"></view>
+            </view>
+          </view>
+          <!-- Sources -->
+          <view class="sources" wx:if="{{item.sources && item.sources.length > 0}}">
+            <view class="sources-header">
+              <text class="sources-icon">📎</text>
+              <text class="sources-title">参考来源</text>
+            </view>
             <view
               class="source-item"
               wx:for="{{item.sources}}"
@@ -35,34 +51,39 @@
               bindtap="onSourceTap"
               data-url="{{src.page_url}}"
             >
-              <text>《{{src.notebook}}》/ {{src.section}} / {{src.page_title}}</text>
+              <text class="source-name">{{src.notebook}} / {{src.section}}</text>
+              <text class="source-page">{{src.page_title}}</text>
             </view>
           </view>
-        </block>
-        <!-- 反馈 -->
-        <view class="feedback" wx:if="{{item.feedback !== undefined}}">
-          <text class="feedback-text">{{item.feedback === 1 ? '👍' : item.feedback === -1 ? '👎' : ''}}</text>
-        </view>
-        <view class="feedback" wx:if="{{item.feedback === undefined && item.content}}">
-          <text class="feedback-btn" bindtap="onFeedback" data-index="{{index}}" data-value="1">👍</text>
-          <text class="feedback-btn" bindtap="onFeedback" data-index="{{index}}" data-value="-1">👎</text>
+          <!-- Feedback -->
+          <view class="feedback" wx:if="{{item.feedback !== undefined}}">
+            <text class="feedback-text">{{item.feedback === 1 ? '👍' : item.feedback === -1 ? '👎' : ''}}</text>
+          </view>
+          <view class="feedback" wx:if="{{item.feedback === undefined && item.content}}">
+            <view class="feedback-btn {{item.feedback === 1 ? 'active' : ''}}" bindtap="onFeedback" data-index="{{index}}" data-value="1">👍</view>
+            <view class="feedback-btn {{item.feedback === -1 ? 'active' : ''}}" bindtap="onFeedback" data-index="{{index}}" data-value="-1">👎</view>
+          </view>
         </view>
       </view>
     </block>
   </view>
 </scroll-view>
 
-<!-- 底部输入栏 -->
+<!-- Input bar -->
 <view class="input-bar">
-  <input
-    class="msg-input"
-    placeholder="输入消息..."
-    value="{{inputText}}"
-    bindinput="onInputChange"
-    bindconfirm="onSend"
-    confirm-type="send"
-    disabled="{{loading}}"
-  />
+  <view class="input-wrapper">
+    <input
+      class="msg-input"
+      placeholder="输入消息..."
+      placeholder-class="input-placeholder"
+      value="{{inputText}}"
+      bindinput="onInputChange"
+      bindconfirm="onSend"
+      confirm-type="send"
+      disabled="{{loading}}"
+      cursor-spacing="20"
+    />
+  </view>
   <view class="send-btn {{inputText.trim() ? 'active' : ''}}" bindtap="onSend">
     <text>发送</text>
   </view>

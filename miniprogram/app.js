@@ -1,8 +1,10 @@
-// miniprogram/app.js
+﻿// miniprogram/app.js
+const config = require('./utils/config');
+
 App({
   onLaunch() {
     wx.cloud.init({
-      env: 'your-env-id',  // 替换为实际云开发环境 ID
+      env: config.cloudEnv,
       traceUser: true
     });
   },

@@ -1,4 +1,4 @@
-// miniprogram/pages/index/index.js
+﻿// miniprogram/pages/index/index.js
 const api = require('../../utils/api');
 const storage = require('../../utils/storage');
 const { formatDate, generateId } = require('../../utils/format');
@@ -30,12 +30,12 @@ Page({
     });
 
     try {
-      const data = await api.getSyncLogs(1);
+      const data = await api.getKnowledgeBaseStats();
       if (data && data.totalChunks !== undefined) {
         this.setData({ stats: { totalChunks: data.totalChunks } });
       }
     } catch (e) {
-      // ignore
+      // 云函数可能尚未部署，静默忽略
     }
   },
 
@@ -67,13 +67,13 @@ Page({
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     });
-    wx.navigateTo({ url: `/pages/chat/chat?id=${convId}` });
+    wx.navigateTo({ url: '/pages/chat/chat?id=' + convId });
     this.setData({ question: '' });
   },
 
   onRecentTap(e) {
     const idx = e.currentTarget.dataset.index;
     const conv = this.data.recentQuestions[idx];
-    wx.navigateTo({ url: `/pages/chat/chat?id=${conv.id}` });
+    wx.navigateTo({ url: '/pages/chat/chat?id=' + conv.id });
   }
 });

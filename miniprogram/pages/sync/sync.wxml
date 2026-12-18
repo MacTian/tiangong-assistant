@@ -1,20 +1,21 @@
-<!-- miniprogram/pages/sync/sync.wxml -->
+﻿<!-- miniprogram/pages/sync/sync.wxml -->
 <view class="container">
-  <!-- 同步操作 -->
-  <view class="card">
+  <!-- Sync action -->
+  <view class="card sync-card">
     <view class="sync-header">
-      <text class="sync-title">OneNote 同步</text>
-      <text wx:if="{{syncing}}" class="sync-status">同步中...</text>
+      <view>
+        <text class="sync-title">OneNote 同步</text>
+        <text class="sync-desc">将笔记同步到知识库</text>
+      </view>
+      <view wx:if="{{syncing}}" class="sync-pulse"></view>
     </view>
     <view class="btn-primary {{syncing ? 'disabled' : ''}}" bindtap="onSyncTap">
-      {{syncing ? '同步中...' : '🔄 立即同步'}}
+      {{syncing ? '同步中...' : '立即同步'}}
     </view>
-    <text class="sync-hint" wx:if="{{lastSyncTime}}">
-      上次同步：{{lastSyncTime}}
-    </text>
+    <text class="sync-hint" wx:if="{{lastSyncTime}}">上次同步：{{lastSyncTime}}</text>
   </view>
 
-  <!-- 笔记本同步开关 -->
+  <!-- Sync scope -->
   <view class="card" wx:if="{{notebooks.length > 0}}">
     <view class="card-title">📚 同步范围</view>
     <view
@@ -23,29 +24,35 @@
       bindtap="toggleNotebook"
       data-index="{{index}}"
     >
-      <text class="toggle-name">{{item.name}} ({{item.pageCount}}篇)</text>
-      <text class="toggle-switch {{item.syncEnabled ? 'on' : 'off'}}">
-        {{item.syncEnabled ? '✓' : '✗'}}
-      </text>
+      <view class="toggle-left">
+        <text class="toggle-icon">📓</text>
+        <view>
+          <text class="toggle-name">{{item.name}}</text>
+          <text class="toggle-count">{{item.pageCount}} 页</text>
+        </view>
+      </view>
+      <view class="toggle-switch {{item.syncEnabled ? 'on' : 'off'}}">
+        <view class="toggle-knob"></view>
+      </view>
     </view>
   </view>
 
-  <!-- 同步日志 -->
+  <!-- Sync logs -->
   <view class="card">
     <view class="card-title">📋 同步日志</view>
     <view wx:if="{{logs.length === 0}}" class="empty-hint">暂无同步记录</view>
-    <view class="log-item" wx:for="{{logs}}">
-      <view class="log-header">
-        <text class="log-status {{item.status === 'success' ? 'success' : 'error'}}">
-          {{item.status === 'success' ? '✅' : '❌'}}
+    <view class="log-list" wx:else>
+      <view class="log-item" wx:for="{{logs}}">
+        <view class="log-header">
+          <view class="log-status-dot {{item.status === 'success' ? 'success' : 'error'}}"></view>
+          <text class="log-time">{{item.time}}</text>
+        </view>
+        <text class="log-detail">
+          新增 {{item.added || 0}} 页，更新 {{item.updated || 0}} 页
+          <text wx:if="{{item.duration}}">，耗时 {{item.duration}}s</text>
         </text>
-        <text class="log-time">{{item.time}}</text>
+        <text class="log-error" wx:if="{{item.error}}">{{item.error}}</text>
       </view>
-      <text class="log-detail">
-        新增 {{item.added || 0}} 篇，更新 {{item.updated || 0}} 篇
-        <text wx:if="{{item.duration}}">，耗时 {{item.duration}}s</text>
-      </text>
-      <text class="log-error" wx:if="{{item.error}}">{{item.error}}</text>
     </view>
   </view>
 </view>

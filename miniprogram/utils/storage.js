@@ -1,9 +1,11 @@
-// miniprogram/utils/storage.js
+﻿// miniprogram/utils/storage.js
 const KEYS = {
   CONVERSATIONS: 'conversations',
   LAST_SYNC: 'lastSync',
   AUTH_STATUS: 'authStatus'
 };
+
+const MAX_CONVERSATIONS = 20;
 
 module.exports = {
   saveConversation(conversation) {
@@ -14,7 +16,9 @@ module.exports = {
     } else {
       list.unshift(conversation);
     }
-    if (list.length > 20) list.pop();
+    if (list.length > MAX_CONVERSATIONS) {
+      list.length = MAX_CONVERSATIONS;
+    }
     wx.setStorageSync(KEYS.CONVERSATIONS, list);
   },
 

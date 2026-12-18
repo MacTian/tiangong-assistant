@@ -1,4 +1,27 @@
 /* miniprogram/pages/notes/notes.wxss */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx 0;
+  color: #999;
+  font-size: 28rpx;
+}
+
+.loading-spinner {
+  width: 48rpx;
+  height: 48rpx;
+  border: 4rpx solid #e0e0e0;
+  border-top-color: #07c160;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 20rpx;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .notebook-card {
   padding: 0;
   overflow: hidden;
@@ -7,44 +30,72 @@
 .notebook-header {
   display: flex;
   align-items: center;
-  padding: 16px;
-  gap: 8px;
+  padding: 28rpx 32rpx;
 }
 
 .notebook-header:active {
-  background: #f9f9f9;
+  background: #fafafa;
+}
+
+.notebook-icon-wrap {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 18rpx;
+  background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+  flex-shrink: 0;
 }
 
 .notebook-icon {
-  font-size: 20px;
+  font-size: 36rpx;
+}
+
+.notebook-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .notebook-name {
-  flex: 1;
-  font-size: 16px;
+  display: block;
+  font-size: 30rpx;
   font-weight: 600;
+  color: #1a1a1a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .notebook-count {
-  font-size: 12px;
+  display: block;
+  font-size: 22rpx;
   color: #999;
+  margin-top: 4rpx;
 }
 
-.expand-icon {
-  font-size: 12px;
-  color: #999;
+.notebook-arrow {
+  font-size: 36rpx;
+  color: #ccc;
+  font-weight: 300;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+
+.notebook-arrow.expanded {
+  transform: rotate(90deg);
 }
 
 .sections {
-  border-top: 1px solid #f0f0f0;
+  border-top: 1rpx solid #f0f0f0;
 }
 
 .section-item {
   display: flex;
   align-items: center;
-  padding: 12px 16px 12px 44px;
-  gap: 8px;
-  border-bottom: 1px solid #f5f5f5;
+  padding: 24rpx 32rpx 24rpx 48rpx;
+  border-bottom: 1rpx solid #f8f8f8;
 }
 
 .section-item:last-child {
@@ -52,19 +103,56 @@
 }
 
 .section-item:active {
-  background: #f9f9f9;
+  background: #fafafa;
+}
+
+.section-icon-wrap {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 14rpx;
+  background: #f5f5f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+  flex-shrink: 0;
 }
 
 .section-icon {
-  font-size: 16px;
+  font-size: 28rpx;
+}
+
+.section-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .section-name {
-  flex: 1;
-  font-size: 14px;
+  display: block;
+  font-size: 28rpx;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .section-count {
-  font-size: 12px;
-  color: #999;
+  display: block;
+  font-size: 22rpx;
+  color: #bbb;
+  margin-top: 2rpx;
+}
+
+.section-arrow {
+  font-size: 32rpx;
+  color: #ddd;
+  font-weight: 300;
+  flex-shrink: 0;
+}
+
+.loading-hint {
+  padding: 20rpx 0;
+  text-align: center;
+  font-size: 24rpx;
+  color: #bbb;
 }

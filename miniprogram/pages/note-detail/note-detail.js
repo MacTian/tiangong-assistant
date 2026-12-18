@@ -1,4 +1,4 @@
-// miniprogram/pages/note-detail/note-detail.js
+﻿// miniprogram/pages/note-detail/note-detail.js
 const api = require('../../utils/api');
 const { formatDate } = require('../../utils/format');
 
@@ -18,8 +18,8 @@ Page({
     this.setData({
       sectionId: options.sectionId,
       notebookId: options.notebookId,
-      sectionName: options.sectionName,
-      notebookName: options.notebookName
+      sectionName: decodeURIComponent(options.sectionName || ''),
+      notebookName: decodeURIComponent(options.notebookName || '')
     });
     this.loadPages();
   },
@@ -40,20 +40,21 @@ Page({
   },
 
   async onPageTap(e) {
-    const item = e.currentTarget.dataset.item;
+    const pageId = e.currentTarget.dataset.pageid;
+    const title = e.currentTarget.dataset.title;
     try {
-      const data = await api.getPageDetail(item.id);
+      const data = await api.getPageDetail(pageId);
       this.setData({
         pageDetailMode: true,
         currentPage: {
-          title: data.title || item.title,
+          title: data.title || title,
           textContent: data.textContent || '（无文本内容）',
           attachments: data.attachments || [],
-          modifiedDate: formatDate(data.lastModifiedDateTime || item.lastModifiedDateTime),
+          modifiedDate: formatDate(data.lastModifiedDateTime || data.lastModified),
           oneNoteUrl: data.oneNoteUrl || ''
         }
       });
-      wx.setNavigationBarTitle({ title: data.title || item.title });
+      wx.setNavigationBarTitle({ title: data.title || title });
     } catch (err) {
       wx.showToast({ title: '加载失败', icon: 'none' });
     }
@@ -81,5 +82,10 @@ Page({
     } else {
       wx.showToast({ title: '无法打开', icon: 'none' });
     }
+  },
+
+  onBackToList() {
+    this.setData({ pageDetailMode: false });
+    wx.setNavigationBarTitle({ title: this.data.sectionName || '笔记详情' });
   }
 });

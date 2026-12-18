@@ -1,38 +1,66 @@
-<!-- miniprogram/pages/settings/settings.wxml -->
+﻿<!-- miniprogram/pages/settings/settings.wxml -->
 <view class="container">
-  <!-- OneNote 授权 -->
+  <!-- OneNote Auth -->
   <view class="card">
     <view class="setting-item" bindtap="onAuthTap">
-      <text class="setting-label">🔗 OneNote 授权</text>
-      <text class="setting-value {{authConnected ? 'connected' : 'disconnected'}}">
-        {{authConnected ? '已连接 ✓' : '未连接'}}
-      </text>
+      <view class="setting-left">
+        <view class="setting-icon auth-icon {{authConnected ? '' : 'disconnected'}}">
+          <text>🔗</text>
+        </view>
+        <view>
+          <text class="setting-label">OneNote 授权</text>
+          <text class="setting-desc {{authConnected ? 'connected' : 'disconnected'}}">
+            {{authConnected ? '已连接' : '未连接'}}
+          </text>
+        </view>
+      </view>
+      <view class="setting-arrow">›</view>
     </view>
   </view>
 
-  <!-- 同步频率 -->
+  <!-- Auto sync -->
   <view class="card">
     <view class="setting-item">
-      <text class="setting-label">⏰ 自动同步</text>
-      <text class="setting-value">每天 03:00</text>
+      <view class="setting-left">
+        <view class="setting-icon sync-icon">
+          <text>🔄</text>
+        </view>
+        <view>
+          <text class="setting-label">自动同步</text>
+          <text class="setting-desc">每天 03:00</text>
+        </view>
+      </view>
+      <view class="setting-arrow">›</view>
     </view>
   </view>
 
-  <!-- 清空知识库 -->
+  <!-- Clear knowledge base -->
   <view class="card">
     <view class="setting-item" bindtap="onClearTap">
-      <text class="setting-label danger">🗑 清空知识库</text>
-      <text class="setting-arrow">›</text>
+      <view class="setting-left">
+        <view class="setting-icon danger-icon">
+          <text>🗑️</text>
+        </view>
+        <text class="setting-label danger">清空知识库</text>
+      </view>
+      <view class="setting-arrow">›</view>
     </view>
   </view>
 
-  <!-- 关于 -->
+  <!-- About -->
   <view class="card">
     <view class="setting-item" bindtap="onAboutTap">
-      <text class="setting-label">ℹ 关于</text>
-      <text class="setting-arrow">›</text>
+      <view class="setting-left">
+        <view class="setting-icon about-icon">
+          <text>ℹ️</text>
+        </view>
+        <text class="setting-label">关于</text>
+      </view>
+      <view class="setting-arrow">›</view>
     </view>
   </view>
 
-  <text class="version-text">天工助手 v1.0.0</text>
+  <view class="footer">
+    <text class="version-text">天宫助手 v1.0.0</text>
+  </view>
 </view>
