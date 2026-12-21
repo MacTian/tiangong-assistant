@@ -27,7 +27,7 @@ function simulateUpload(files) {
     const chunks = content.split(/^#+\s+/m).filter(c => c.trim().length > 0);
 
     console.log(`  📄 提取 ${chunks.length} 个文本块`);
-    console.log(`  🔄 模拟 DeepSeek 向量化...`);
+    console.log(`  🔄 模拟 Embedding 向量化（真实导入默认调用 OpenAI 兼容服务）...`);
 
     chunks.forEach((chunk, i) => {
       // 模拟 embedding（真实是 1536 维浮点数组）
@@ -48,7 +48,7 @@ function simulateUpload(files) {
   console.log('✨ 工作流程:');
   console.log('  1. 读取 Markdown 文件 ✓');
   console.log('  2. 按标题智能分块 ✓');
-  console.log('  3. DeepSeek 生成 1536-d 向量 ✓');
+    console.log('  3. Embedding 服务生成 1536-d 向量（演示中为随机数）✓');
   console.log('  4. 存入 Supabase pgvector ✓');
   console.log('  5. 小程序聊天时使用向量检索 ✓');
   console.log('');

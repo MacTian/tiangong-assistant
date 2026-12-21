@@ -63,6 +63,12 @@ test('note-detail uses the unified page DTO and date field', async () => {
   assert.deepEqual(pageCalls[1], ['detail', 'p1']);
   assert.equal(page.data.currentPage.oneNoteUrl, 'https://onenote.test/p1');
   assert.equal(page.data.pageDetailMode, true);
+
+  const encoded = loadPage('pages/note-detail/note-detail.js', { modules: { '../../utils/api': api } });
+  encoded.onLoad({ notebookId: encodeURIComponent('nb/with slash'), sectionId: encodeURIComponent('sec+id'), sectionName: encodeURIComponent('分区'), notebookName: encodeURIComponent('笔记本') });
+  await flush();
+  assert.deepEqual(pageCalls.at(-1), ['nb/with slash', 'sec+id']);
+  assert.equal(encoded.data.sectionName, '分区');
 });
 
 test('sync page preserves scope choices and treats partial results as failure', async () => {

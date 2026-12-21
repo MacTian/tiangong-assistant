@@ -1,5 +1,7 @@
 # 天工助手 — 设计规格
 
+> **历史设计稿提示（2026-12-21）**：本文是 v1 设计目标，不是当前实现清单。当前实现已改为 OpenAI 兼容 Embedding（默认 1536 维）+ DeepSeek `deepseek-flash`，且**没有**后台定时触发器；自动定时同步、每天 03:00、DeepSeek embedding、768 维等描述已过时。实际部署以 `README.md`、`docs/setup-guide.md` 和 `IMPLEMENTATION_SUMMARY.md` 为准。
+
 > **日期**：2026-05-04  
 > **版本**：v1.0  
 > **状态**：待评审

@@ -16,8 +16,8 @@ Page({
 
   onLoad(options) {
     this.setData({
-      sectionId: options.sectionId,
-      notebookId: options.notebookId,
+      sectionId: decodeURIComponent(options.sectionId || ''),
+      notebookId: decodeURIComponent(options.notebookId || ''),
       sectionName: decodeURIComponent(options.sectionName || ''),
       notebookName: decodeURIComponent(options.notebookName || '')
     });

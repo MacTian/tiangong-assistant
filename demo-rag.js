@@ -77,7 +77,7 @@ function askQuestion(question) {
   console.log(question);
   console.log("");
 
-  // 1. 模拟向量化问题（在真实系统中调用 DeepSeek API）
+  // 1. 模拟向量化问题（真实系统调用配置的 Embedding 服务，默认 OpenAI）
   console.log("🔍 步骤1：将问题向量化...");
   const questionVector = `[模拟] ${question} 的 1536维向量`;
   console.log("   ✓ 向量化完成");
@@ -133,8 +133,9 @@ askQuestion("有哪些授权类型？");
 askQuestion("今天天气怎么样？");
 
 console.log("\n✅ 演示完成！");
-console.log("\n在真实系统中：");
-console.log("  • 问题 → DeepSeek embedding API → 1536维向量");
+  console.log("\n这是一个离线演示脚本，不连接网络，也不代表真实 RAG 已导入成功。");
+  console.log("\n在真实系统中：");
+  console.log("  • 问题 → 配置的 Embedding 服务（默认 OpenAI）→ 1536维向量");
 console.log("  • 向量 → Supabase pgvector 检索 → Top 5 相关片段");
-console.log("  • 片段 + 问题 → DeepSeek V3 → 自然流畅的回答");
+  console.log("  • 片段 + 问题 → 当前 DeepSeek Chat 模型 → 自然流畅的回答");
 console.log("");
