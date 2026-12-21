@@ -1,4 +1,4 @@
-// cloudfunctions/clearKnowledgeBase/index.js
+'use strict';
 const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const { requireAllowed } = require('./auth');
@@ -6,52 +6,48 @@ const db = cloud.database();
 
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || '';
+const BATCH_SIZE = 100;
 
-exports.main = async (event, context) => {
+async function clearCloudCollection(name, owner) {
+  while (true) {
+    const batch = await db.collection(name).where({ owner_openid: owner }).limit(BATCH_SIZE).get();
+    const rows = batch.data || [];
+    if (rows.length === 0) break;
+    for (const item of rows) {
+      await db.collection(name).doc(item._id).remove();
+    }
+    if (rows.length < BATCH_SIZE) break;
+  }
+}
+
+exports.main = async () => {
   const auth = requireAllowed(cloud);
   if (!auth.ok) return { code: 403, message: '当前微信用户无权访问该个人知识库' };
   const owner = auth.openid;
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return { code: 500, message: 'Supabase 服务端配置缺失' };
+
   try {
-    // 1. 清空 Supabase 向量库
-    await fetch(`${SUPABASE_URL}/rest/v1/note_chunks?id=gt.0`, {
-      method: 'DELETE',
-      headers: {
-        apikey: SUPABASE_SERVICE_KEY,
-        Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/note_chunks?owner_openid=eq.${encodeURIComponent(owner)}`,
+      {
+        method: 'DELETE',
+        headers: {
+          apikey: SUPABASE_SERVICE_KEY,
+          Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+          Prefer: 'return=minimal'
+        }
       }
-    });
-
-    // 2. 清空微信云开发中的笔记元数据（分批删除）
-    let hasMore = true;
-    while (hasMore) {
-      const batch = await db.collection('note_metadata').limit(500).get();
-      if (batch.data.length === 0) {
-        hasMore = false;
-        break;
-      }
-      for (const item of batch.data) {
-        await db.collection('note_metadata').doc(item._id).remove();
-      }
-      if (batch.data.length < 500) hasMore = false;
+    );
+    if (!res.ok) {
+      console.error('clearKnowledgeBase supabase delete error:', res.status);
+      return { code: 502, message: '清空向量库失败，知识库未删除任何本地数据' };
     }
 
-    // 3. 清空同步日志
-    let clearLogs = true;
-    while (clearLogs) {
-      const logBatch = await db.collection('sync_logs').limit(500).get();
-      if (logBatch.data.length === 0) {
-        clearLogs = false;
-        break;
-      }
-      for (const item of logBatch.data) {
-        await db.collection('sync_logs').doc(item._id).remove();
-      }
-      if (logBatch.data.length < 500) clearLogs = false;
-    }
-
+    await clearCloudCollection('note_metadata', owner);
+    await clearCloudCollection('sync_logs', owner);
     return { code: 0, data: null, message: '知识库已清空' };
   } catch (err) {
     console.error('clearKnowledgeBase error:', err);
-    return { code: 500, message: '清空失败' };
+    return { code: 500, message: '清空未完全成功，请稍后重试' };
   }
 };
