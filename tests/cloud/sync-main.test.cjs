@@ -47,6 +47,7 @@ function setup() {
     },
     chunks: [],
     embedCalls: 0,
+    failPage: null,
     graphCalls: []
   };
 
@@ -92,6 +93,7 @@ function setup() {
     if (contentMatch) {
       state.graphCalls.push(url);
       const id = decodeURIComponent(contentMatch[1]);
+      if (state.failPage === id) return response({ status: 503, text: 'temporary failure' });
       return response({ text: state.contents[id] || '' });
     }
     if (url === 'https://api.openai.com/v1/embeddings') {
@@ -167,6 +169,18 @@ test('syncNotes reads HTML, follows nextLink, replaces chunks atomically, stays 
     assert.equal(env.state.chunks.filter((row) => row.page_id === 'page-2').length, 1);
     assert.equal(env.db.rows('note_metadata').find((row) => row.page_id === 'page-2').text_content, '新内容');
 
+    // A failed refresh must keep the previous vectors/metadata; it must not be
+    // mistaken for a deleted OneNote page by the stale-page cleanup.
+    env.state.pages['sec-1'][1].lastModifiedDateTime = '2026-12-21T02:00:00Z';
+    env.state.contents['page-2'] = '<p>failing refresh</p>';
+    env.state.failPage = 'page-2';
+    result = await env.fn.main({});
+    assert.equal(result.code, 0);
+    assert.equal(result.data.errors, 1);
+    assert.equal(env.state.chunks.filter((row) => row.page_id === 'page-2').length, 1);
+    assert.equal(env.db.rows('note_metadata').find((row) => row.page_id === 'page-2').text_content, '新内容');
+    env.state.failPage = null;
+
     env.state.pages['sec-2'] = [];
     result = await env.fn.main({});
     assert.equal(result.code, 0);
@@ -179,7 +193,7 @@ test('syncNotes reads HTML, follows nextLink, replaces chunks atomically, stays 
   }
 });
 
-test('syncNotes honours notebookIds (only selected notebook is fetched) and reports bad selection', async () => {
+test('syncNotes honours notebookIds, deletes a vanished selected notebook, and tolerates unknown ids', async () => {
   const env = setup();
   try {
     let result = await env.fn.main({ notebookIds: ['nb-1'] });
@@ -189,9 +203,23 @@ test('syncNotes honours notebookIds (only selected notebook is fetched) and repo
     assert.equal(env.state.chunks.some((row) => row.page_id === 'page-3'), false);
     assert.ok(!env.state.graphCalls.some((url) => url.includes('sec-2/pages')));
 
+    // After a full sync, removing an entire notebook from OneNote must remove its
+    // metadata/chunks when the client sends that now-vanished notebook id.
+    result = await env.fn.main({});
+    assert.equal(result.code, 0);
+    assert.ok(env.db.rows('note_metadata').some((row) => row.notebook_id === 'nb-2'));
+    env.state.notebooks = env.state.notebooks.filter((notebook) => notebook.id !== 'nb-2');
+    env.state.sections = env.state.sections.filter((section) => section.parentNotebook.id !== 'nb-2');
+    env.state.pages['sec-2'] = [];
+    result = await env.fn.main({ notebookIds: ['nb-2'] });
+    assert.equal(result.code, 0, result.message);
+    assert.equal(result.data.deleted, 1);
+    assert.equal(env.db.rows('note_metadata').some((row) => row.notebook_id === 'nb-2'), false);
+    assert.equal(env.state.chunks.some((row) => row.page_id === 'page-3'), false);
+
     result = await env.fn.main({ notebookIds: ['nb-unknown'] });
-    assert.equal(result.code, 400);
-    assert.equal(result.data, undefined);
+    assert.equal(result.code, 0);
+    assert.equal(result.data.errors, 0);
   } finally {
     env.restore();
     Object.assign(process.env, envBackup);

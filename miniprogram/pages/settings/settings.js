@@ -8,15 +8,18 @@ Page({
   },
 
   onShow() {
+    this._visible = true;
     this.checkAuth();
     if (this._authPending && !this._pollTimer) this.schedulePoll();
   },
 
   onHide() {
+    this._visible = false;
     this.clearPollTimer();
   },
 
   onUnload() {
+    this._visible = false;
     this._authPending = false;
     this.clearPollTimer();
   },
@@ -35,7 +38,7 @@ Page({
 
   schedulePoll() {
     this.clearPollTimer();
-    if (!this._authPending) return;
+    if (!this._authPending || !this._visible) return;
     if (this._authDeadline && Date.now() > this._authDeadline) {
       this._authPending = false;
       wx.showToast({ title: '设备码已过期，请重新授权', icon: 'none' });
@@ -50,7 +53,7 @@ Page({
     if (!this._authPending) return;
     try {
       const data = await api.authPollToken();
-      if (!this._authPending) return;
+      if (!this._authPending || !this._visible) return;
       if (data.status === 'authorized') {
         this._authPending = false;
         this.clearPollTimer();
@@ -70,7 +73,7 @@ Page({
       }
       this.schedulePoll();
     } catch (e) {
-      if (!this._authPending) return;
+      if (!this._authPending || !this._visible) return;
       this._pollFailures = (this._pollFailures || 0) + 1;
       if (this._pollFailures >= 3) {
         this._authPending = false;
@@ -97,6 +100,7 @@ Page({
 
   async startAuth() {
     this._authPending = false;
+    this._visible = true;
     this.clearPollTimer();
     this._pollFailures = 0;
     try {

@@ -15,15 +15,16 @@
 ## 1. Supabase
 
 1. 新建 Supabase 项目，记下 Project URL 与 **service_role** key（只在服务端环境变量中使用，不放进小程序代码）。
-2. 在 SQL Editor **按顺序**执行：
+2. 全新的 Supabase 项目在 SQL Editor **按顺序**执行：
    - `supabase/migrations/001_init.sql`
    - `supabase/migrations/002_rpc.sql`
    - `supabase/migrations/003_security_and_chunks.sql`
-3. 已有旧版项目的升级：同样执行更新后的 002 和 003。003 会：
+3. 已有旧版项目的升级：先执行 `003_security_and_chunks.sql`（补列、清理无 owner 的旧向量并收紧权限），再重新执行更新后的 `002_rpc.sql`（新的 owner 参数与事务替换函数）。003 会：
    - 增加 `owner_openid`、`chunk_index`、`notebook_id`、`section_id`；
    - 撤销 `PUBLIC`、`anon`、`authenticated` 对 `note_chunks` 的全部表权限，删除旧 `USING(true)` policy；
-   - 重编号旧 chunks 并建立 `(owner_openid,page_id,chunk_index)` 唯一索引。
-   旧数据的 owner 为空，新的 owner 看不到它们；升级后请到“设置”重新授权/同步（或清空旧数据后重导）。
+   - 删除 `owner_openid = ''` 的旧 chunks（它们没有可信 owner，升级后必须重新同步）。
+   - 重编号剩余 chunks 并建立 `(owner_openid,page_id,chunk_index)` 唯一索引。
+   同时请到微信云开发控制台清空旧版本写入的无 owner 文档：`auth_state`、`ms_graph_token`、`note_metadata`、`sync_logs`（**只清空旧的无 owner 文档或整个集合**；升级后这些集合会由新流程重新写入）。否则旧笔记正文/旧令牌可能仍留在云数据库。
 4. 验证 RLS：匿名 key 直接查询 `note_chunks` 应被拒绝；service_role 才能经 PostgREST/RPC 访问。
 
 ## 2. 微信开发者工具与云函数
@@ -33,8 +34,9 @@
    - `cloudfunctionRoot: "cloudfunctions/"`
    不要仅打开 `miniprogram/` 子目录（那样看不到云函数）；也不要沿用旧分支的根级 `app.js`。
 2. 把 `miniprogram/utils/config.js` 的 `cloudEnv` 改成你的云环境 ID（占位 `your-cloud-env-id` 会导致云调用失败）；`appid` 已写入项目配置，可按需改成自己的。
-3. 在云开发控制台为**每个云函数目录**安装依赖并上传部署。每个函数目录含 `package.json`（`wx-server-sdk`）和 `auth.js`；在开发者工具右键函数选择“上传并部署：云端安装依赖”，或在该目录 `npm install`。代码需要 **Node.js 18+** 运行时（请在云开发函数配置中选择/确认）。
-4. 在云开发控制台 → 云函数 → 环境变量（所有需要访问外部服务的函数都配置同一组值）：
+3. 在云开发控制台 → 数据库，**先手动创建四个集合**：`auth_state`、`ms_graph_token`、`note_metadata`、`sync_logs`（新云环境不会自动创建集合，缺集会报 `-502005` 使授权/同步失败）。把集合权限设为“仅管理端可读写/仅云函数可访问”，不要让小程序客户端直接读写。
+4. 在云开发控制台为**每个云函数目录**安装依赖并上传部署。每个函数目录含 `package.json`（`wx-server-sdk`）和 `auth.js`；在开发者工具右键函数选择“上传并部署：云端安装依赖”，或在该目录 `npm install`。代码需要 **Node.js 18+** 运行时（请在云开发函数配置中选择/确认）。
+5. 在云开发控制台 → 云函数 → 环境变量（所有需要访问外部服务的函数都配置同一组值）：
 
 | 变量 | 示例/说明 |
 |---|---|
@@ -54,7 +56,7 @@
 
 > 如何获取 OPENID：在云开发控制台查看云函数调用日志里的 `OPENID`，或开发阶段先临时通过微信云开发 `getWXContext()` 打印一次（不要把日志/真实 OPENID 提交到仓库）。把 `SINGLE_USER_OPENID` 配好前，所有云函数返回 403 属于预期保护。
 
-5. 小程序端 `miniprogram/utils/config.js` 的 `cloudEnv` 要与云环境一致；`wx.cloud.init` 在 `app.js` 启动时调用。
+6. 小程序端 `miniprogram/utils/config.js` 的 `cloudEnv` 要与云环境一致；`wx.cloud.init` 在 `app.js` 启动时调用。
 
 ## 3. Microsoft Azure（OneNote）
 

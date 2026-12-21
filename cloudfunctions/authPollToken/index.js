@@ -19,12 +19,11 @@ exports.main = async (event, context) => {
   const owner = auth.openid;
   try {
     const authRecord = await db.collection('auth_state')
-      .where({ owner_openid: owner })
+      .where({ status: 'pending' })
       .limit(100)
       .get();
     const pending = (authRecord.data || [])
-      .filter((item) => item.status === 'pending')
-      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      .filter((item) => item.owner_openid === owner);
 
     if (pending.length === 0) {
       return { code: 0, data: { status: 'no_pending' } };

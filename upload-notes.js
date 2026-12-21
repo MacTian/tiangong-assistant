@@ -14,11 +14,17 @@ const {
   createEmbedding,
   buildChunkRows
 } = require('./cloudfunctions/syncNotes/lib');
-const { parseMetadata, normalizedRelPath, replacePageRows } = require('./scripts/import-notes-lib.cjs');
+const { parseMetadata, normalizedRelPath, resolveImportOwner, replacePageRows } = require('./scripts/import-notes-lib.cjs');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || '';
-const SINGLE_USER_OPENID = process.env.SINGLE_USER_OPENID || '';
+let SINGLE_USER_OPENID = '';
+let OWNER_CONFIG_ERROR = '';
+try {
+  SINGLE_USER_OPENID = resolveImportOwner(process.env);
+} catch (err) {
+  OWNER_CONFIG_ERROR = err.message;
+}
 const EMBEDDING = getEmbeddingConfig(process.env);
 
 function getAllMarkdownFiles(dir) {
@@ -76,7 +82,7 @@ async function main() {
   const missing = [];
   if (!SUPABASE_URL) missing.push('SUPABASE_URL');
   if (!SUPABASE_SERVICE_KEY) missing.push('SUPABASE_SERVICE_KEY');
-  if (!SINGLE_USER_OPENID) missing.push('SINGLE_USER_OPENID');
+  if (!SINGLE_USER_OPENID) missing.push(OWNER_CONFIG_ERROR || 'SINGLE_USER_OPENID');
   if (!EMBEDDING.apiKey) missing.push('OPENAI_API_KEY（或 EMBEDDING_API_KEY）');
   if (missing.length) {
     console.error('❌ 缺少环境变量: ' + missing.join(', '));

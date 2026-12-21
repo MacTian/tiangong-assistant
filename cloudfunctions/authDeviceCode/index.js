@@ -34,6 +34,19 @@ exports.main = async (event, context) => {
       return { code: 500, message: deviceCodeData.error_description || '获取设备码失败' };
     }
 
+    // There should be only one live device-code attempt for this owner.
+    // Mark old pending attempts superseded so polling can never select an
+    // expired code from a long history of retries.
+    const oldPending = await db.collection('auth_state')
+      .where({ status: 'pending' })
+      .limit(100)
+      .get();
+    for (const item of oldPending.data || []) {
+      if (item.owner_openid === owner) {
+        await db.collection('auth_state').doc(item._id).update({ data: { status: 'superseded' } });
+      }
+    }
+
     await db.collection('auth_state').add({
       data: {
         owner_openid: owner,

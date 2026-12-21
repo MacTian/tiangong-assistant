@@ -9,7 +9,11 @@ Page({
     filterLabel: ''
   },
 
-  onLoad() {
+  onShow() {
+    if (!licenseApi.isLoggedIn()) {
+      wx.navigateTo({ url: '/pages/admin/login/login' })
+      return
+    }
     this.loadData()
   },
 
@@ -26,6 +30,7 @@ Page({
     } catch (err) {
       this.setData({ loading: false })
       wx.showToast({ title: err.message, icon: 'none' })
+      if (!licenseApi.isLoggedIn()) wx.navigateTo({ url: '/pages/admin/login/login' })
     }
   },
 

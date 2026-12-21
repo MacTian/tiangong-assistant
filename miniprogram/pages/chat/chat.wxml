@@ -82,7 +82,7 @@
       cursor-spacing="20"
     />
   </view>
-  <view class="send-btn {{inputText.trim() ? 'active' : ''}}" bindtap="onSend">
+  <view class="send-btn {{canSend && !loading ? 'active' : ''}}" bindtap="onSend">
     <text>发送</text>
   </view>
 </view>

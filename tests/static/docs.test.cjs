@@ -46,3 +46,12 @@ test('historical implementation summary no longer claims every task is complete'
   assert.doesNotMatch(summary, /14\s*个开发任务全部完成/);
   assert.doesNotMatch(summary, /自动\/定时同步/);
 });
+
+test('deployment docs instruct creating the four cloud database collections and clearing legacy no-owner data', () => {
+  const guide = read('docs/setup-guide.md');
+  for (const collection of ['auth_state', 'ms_graph_token', 'note_metadata', 'sync_logs']) {
+    assert.ok(guide.includes(collection), `setup guide does not mention collection ${collection}`);
+  }
+  assert.match(guide, /-502005/);
+  assert.match(guide, /先执行 `003_security_and_chunks\.sql`/);
+});

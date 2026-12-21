@@ -181,16 +181,12 @@ exports.main = async (event = {}) => {
       ? new Set(event.notebookIds.filter((id) => typeof id === 'string' && id.trim()).map((id) => id.trim()))
       : null;
     const notebooks = requestedIds ? allNotebooks.filter((notebook) => requestedIds.has(notebook.id)) : allNotebooks;
-    if (requestedIds && requestedIds.size > 0 && notebooks.length === 0) {
-      return { code: 400, message: '所选笔记本不存在或无权访问' };
-    }
 
     const sections = await getSectionsForNotebooks(owner, notebooks, token);
     const existingDocs = await getAllDocs('note_metadata', { owner_openid: owner });
     const existingByPage = new Map(existingDocs.map((doc) => [doc.page_id, doc]));
-    const selectedNotebookIds = new Set(notebooks.map((notebook) => notebook.id));
     const scopedExisting = requestedIds
-      ? existingDocs.filter((doc) => selectedNotebookIds.has(doc.notebook_id))
+      ? existingDocs.filter((doc) => requestedIds.has(doc.notebook_id))
       : existingDocs;
     const seenPageIds = new Set();
 
@@ -202,8 +198,8 @@ exports.main = async (event = {}) => {
         token
       );
       for (const page of pages) {
+        const existing = existingByPage.get(page.id) || null;
         try {
-          const existing = existingByPage.get(page.id) || null;
           if (
             existing &&
             existing.sync_version === SYNC_VERSION &&
@@ -259,6 +255,9 @@ exports.main = async (event = {}) => {
         } catch (pageErr) {
           console.error(`Page ${page.id} sync error:`, pageErr.message);
           errors++;
+          // Keep already-synced pages visible so the stale-page cleanup below
+          // never deletes good data because a transient refresh failed.
+          if (existing) seenPageIds.add(page.id);
           errorDetails.push({ pageId: page.id, title: page.title || '', error: pageErr.message || '未知错误' });
         }
       }

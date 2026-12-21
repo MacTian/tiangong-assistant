@@ -66,9 +66,9 @@ tiangong-assistant/
 完整步骤见 [部署指南](docs/setup-guide.md)。
 
 1. 安装 Node.js 18+。在仓库根执行 `npm install`。
-2. 在 Supabase 新项目 SQL Editor 依次执行 `supabase/migrations/001_init.sql`、`002_rpc.sql`、`003_security_and_chunks.sql`（已部署过的旧项目也请执行更新后的 002 和 003；旧 chunks 没有 owner 会被隔离，重新同步即可）。
+2. 在 Supabase 新项目 SQL Editor 依次执行 `supabase/migrations/001_init.sql`、`002_rpc.sql`、`003_security_and_chunks.sql`。已部署过的旧项目升级时先执行 `003_security_and_chunks.sql`，再重新执行更新后的 `002_rpc.sql`；003 会删除没有 owner 的旧 chunks，旧云数据库集合中的无 owner 文档请按部署指南清空并重新授权/同步。
 3. 微信开发者工具打开仓库根目录（不是仅 `miniprogram/`），确认读取根 `project.config.json`，填入你的 AppID（当前为项目 AppID）和 `miniprogram/utils/config.js` 的 `cloudEnv`。
-4. 在微信云开发控制台为每个云函数配置环境变量（见下表），然后上传并部署全部云函数；每个函数需要安装依赖（目录内 `package.json` 已声明 `wx-server-sdk`，可用开发者工具“云端安装依赖”或目录内 `npm install`）。确保云函数运行时为 Node.js 18+（代码使用全局 `fetch`）。
+4. 在微信云开发控制台 → 数据库**创建四个集合**：`auth_state`、`ms_graph_token`、`note_metadata`、`sync_logs`，权限设为仅云函数/管理端可读写（全新云环境缺集会报 `-502005`）。然后为每个云函数配置环境变量（见下表），上传并部署全部云函数；每个函数需要安装依赖（目录内 `package.json` 已声明 `wx-server-sdk`，可用开发者工具“云端安装依赖”或目录内 `npm install`）。确保云函数运行时为 Node.js 18+（代码使用全局 `fetch`）。
 5. 配置 Azure 应用：设备码授权需要启用“允许公共客户端流”（或按机密客户端填写 `AZURE_CLIENT_SECRET`）；API 权限添加委托的 `Notes.Read`。小程序端先完成设置 → OneNote 授权。
 6. 在微信公众平台 → 开发管理 → 开发设置 → 服务器域名，添加 request 合法域名：`https://v1.hitokoto.cn`、`https://mylicense.up.railway.app`、`https://fundsuggest.eastmoney.com`、`https://fundgz.1234567.com.cn`、`https://fund.eastmoney.com`、`https://x2rr.github.io`。不要关闭 `urlCheck`。
 7. 运行 `npm test` 与 `npm run validate`；真机做一次冷启动：同意隐私 → 授权 OneNote → 选择笔记本同步 → 笔记浏览 → 问答 → 每日一言收藏 → 基金添加 → License 管理入口。

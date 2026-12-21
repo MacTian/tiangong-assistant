@@ -16,6 +16,7 @@ test('migrations revoke public table access and never create a PUBLIC USING(true
   assert.match(init, /chunk_index/);
   assert.match(upgrade, /DROP POLICY IF EXISTS "service_role_all"/);
   assert.match(upgrade, /REVOKE ALL ON TABLE note_chunks FROM PUBLIC, anon, authenticated/);
+  assert.match(upgrade, /DELETE FROM note_chunks WHERE owner_openid = ''/);
 });
 
 test('RPC migration scopes both vector search and replacement to the owner', () => {

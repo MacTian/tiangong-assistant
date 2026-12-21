@@ -6,7 +6,10 @@ ALTER TABLE note_chunks ADD COLUMN IF NOT EXISTS chunk_index INTEGER NOT NULL DE
 ALTER TABLE note_chunks ADD COLUMN IF NOT EXISTS notebook_id TEXT NOT NULL DEFAULT '';
 ALTER TABLE note_chunks ADD COLUMN IF NOT EXISTS section_id TEXT NOT NULL DEFAULT '';
 
--- Existing rows have no real owner. Keep them isolated under ''; the owner must re-sync.
+-- Existing rows have no real owner. They are legacy, unowned vectors and must
+-- not survive the upgrade, so private old notes cannot linger unaccounted for.
+DELETE FROM note_chunks WHERE owner_openid = '';
+
 -- Re-number their chunk_index before adding the unique constraint (old rows defaulted to 0).
 WITH ranked AS (
   SELECT id, row_number() OVER (PARTITION BY owner_openid, page_id ORDER BY id) - 1 AS rn

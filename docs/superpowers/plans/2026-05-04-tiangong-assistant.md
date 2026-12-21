@@ -1,5 +1,7 @@
 # 天工助手 Implementation Plan
 
+> **历史实施计划（已被 v2.0 取代）**：这是 2026-05-04 的原始计划，不是当前代码说明。当前实现以根目录 `README.md`、`docs/setup-guide.md`、`IMPLEMENTATION_SUMMARY.md` 和 `docs/superpowers/plans/2026-12-21-master-full-suite.md` 为准；旧计划中的 DeepSeek embedding、`deepseek-chat`、自动定时同步等不再适用。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 构建一个微信小程序「天工助手」，将 OneNote 笔记同步到云端向量知识库，支持基于笔记内容的 RAG 问答和笔记浏览。

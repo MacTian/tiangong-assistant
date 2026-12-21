@@ -3,17 +3,21 @@ const config = require('./utils/config');
 
 App({
   onLaunch() {
-    wx.cloud.init({
-      env: config.cloudEnv,
-      traceUser: true
-    });
-
     const savedFavorites = wx.getStorageSync('favorites');
     this.globalData.favorites = Array.isArray(savedFavorites) ? savedFavorites : [];
 
     // 首次使用先确认隐私声明；未同意前不进入需要联网的功能页。
     if (!wx.getStorageSync('privacyAgreed')) {
       wx.reLaunch({ url: '/pages/privacy/privacy' });
+    }
+
+    try {
+      wx.cloud.init({
+        env: config.cloudEnv,
+        traceUser: true
+      });
+    } catch (err) {
+      console.error('wx.cloud.init 失败，请检查 utils/config.js 的 cloudEnv', err);
     }
   },
 

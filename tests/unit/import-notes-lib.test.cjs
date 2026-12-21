@@ -10,6 +10,14 @@ test('parseMetadata maps notebook/section/page from the relative markdown path',
   assert.deepEqual(lib.parseMetadata(rel), { notebook: '工作笔记', section: '授权系统', title: '安全设计' });
 });
 
+test('resolveImportOwner rejects a multi-openid allowlist unless one explicit owner is chosen', () => {
+  assert.equal(lib.resolveImportOwner({ SINGLE_USER_OPENID: 'openid-1' }), 'openid-1');
+  assert.equal(lib.resolveImportOwner({ SINGLE_USER_OPENID: 'openid-1, openid-2', IMPORT_OWNER_OPENID: 'openid-2' }), 'openid-2');
+  assert.throws(() => lib.resolveImportOwner({ SINGLE_USER_OPENID: 'openid-1,openid-2' }), /IMPORT_OWNER_OPENID/);
+  assert.throws(() => lib.resolveImportOwner({ SINGLE_USER_OPENID: 'openid-1', IMPORT_OWNER_OPENID: 'openid-other' }), /白名单/);
+  assert.throws(() => lib.resolveImportOwner({}), /SINGLE_USER_OPENID/);
+});
+
 test('replacePageRows sends every chunk for a long page in one owner-scoped atomic RPC', async () => {
   let call;
   const rows = Array.from({ length: 60 }, (_, index) => ({ chunk_index: index, content: 'c' + index, embedding: [0.1, 0.2] }));

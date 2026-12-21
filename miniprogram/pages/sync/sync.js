@@ -59,18 +59,18 @@ Page({
   async onSyncTap() {
     if (this.data.syncing) return;
     const selected = this.data.notebooks.filter(nb => nb.syncEnabled);
-    if (this.data.notebooks.length === 0) {
-      wx.showToast({ title: '笔记本尚未加载，请稍后再试', icon: 'none' });
-      return;
-    }
-    if (selected.length === 0) {
+    const hasNotebooks = this.data.notebooks.length > 0;
+    if (hasNotebooks && selected.length === 0) {
       wx.showToast({ title: '请至少选择一个笔记本', icon: 'none' });
       return;
     }
 
     this.setData({ syncing: true });
     try {
-      const result = await api.syncNotes(selected.map(nb => nb.id));
+      // A brand-new or cleared knowledge base has no metadata yet, so the
+      // notebook list is empty. Fall back to a full sync so the user is not
+      // trapped until somehow metadata appears.
+      const result = hasNotebooks ? await api.syncNotes(selected.map(nb => nb.id)) : await api.syncNotes();
       if (result && result.errors > 0) {
         wx.showModal({
           title: '同步部分完成',

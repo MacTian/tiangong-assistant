@@ -20,7 +20,11 @@ Page({
     ]
   },
 
-  onLoad() {
+  onShow() {
+    if (!licenseApi.isLoggedIn()) {
+      wx.navigateTo({ url: '/pages/admin/login/login' })
+      return
+    }
     this.loadData()
   },
 

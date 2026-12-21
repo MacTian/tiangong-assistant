@@ -15,6 +15,19 @@ function normalizedRelPath(relPath) {
   return String(relPath).replace(/\\/g, '/').replace(/^\.\//, '');
 }
 
+function resolveImportOwner(env) {
+  const source = env || process.env;
+  const allowlist = String(source.SINGLE_USER_OPENID || '').split(',').map((item) => item.trim()).filter(Boolean);
+  if (allowlist.length === 0) throw new Error('缺少 SINGLE_USER_OPENID');
+  const preferred = String(source.IMPORT_OWNER_OPENID || '').trim();
+  if (preferred) {
+    if (!allowlist.includes(preferred)) throw new Error('IMPORT_OWNER_OPENID 必须属于 SINGLE_USER_OPENID 白名单');
+    return preferred;
+  }
+  if (allowlist.length !== 1) throw new Error('SINGLE_USER_OPENID 包含多个 owner，请设置 IMPORT_OWNER_OPENID 指定导入到哪一个');
+  return allowlist[0];
+}
+
 async function replacePageRows({ supabaseUrl, serviceKey, owner, pageId, rows, fetchImpl }) {
   if (!supabaseUrl || !serviceKey) throw new Error('Supabase 配置缺失');
   if (!owner) throw new Error('缺少 SINGLE_USER_OPENID');
@@ -35,4 +48,4 @@ async function replacePageRows({ supabaseUrl, serviceKey, owner, pageId, rows, f
   return (rows || []).length;
 }
 
-module.exports = { parseMetadata, normalizedRelPath, replacePageRows };
+module.exports = { parseMetadata, normalizedRelPath, resolveImportOwner, replacePageRows };

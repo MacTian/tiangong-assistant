@@ -26,6 +26,10 @@ Page({
     ]
   },
 
+  onShow() {
+    if (!licenseApi.isLoggedIn()) wx.navigateTo({ url: '/pages/admin/login/login' })
+  },
+
   chooseFile() {
     wx.chooseMessageFile({
       count: 1,

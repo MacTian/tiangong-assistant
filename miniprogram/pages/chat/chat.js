@@ -17,6 +17,7 @@ Page({
   data: {
     messages: [],
     inputText: '',
+    canSend: false,
     loading: false,
     scrollToId: '',
     conversationId: null
@@ -32,8 +33,10 @@ Page({
     if (conv && Array.isArray(conv.messages) && conv.messages.length > 0) {
       const messages = normalizeMessages(conv.messages);
       this.setData({ messages });
-      if (messages.length === 1 && messages[0].role === 'user') {
-        this.doAsk(messages[0].content, []);
+      const last = messages[messages.length - 1];
+      if (last && last.role === 'user') {
+        // Recover a question that was persisted just before leaving the page.
+        this.doAsk(last.content, this.buildHistory(messages.slice(0, -1)));
       }
     }
   },
@@ -43,7 +46,8 @@ Page({
   },
 
   onInputChange(e) {
-    this.setData({ inputText: e.detail.value });
+    const value = e.detail.value;
+    this.setData({ inputText: value, canSend: value.trim().length > 0 });
   },
 
   buildHistory(messages) {
@@ -68,6 +72,7 @@ Page({
     this.setData({
       messages,
       inputText: '',
+      canSend: false,
       loading: true
     });
     this.saveMessages(messages);
