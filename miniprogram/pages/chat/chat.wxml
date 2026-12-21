@@ -1,4 +1,4 @@
-﻿<!-- miniprogram/pages/chat/chat.wxml -->
+<!-- miniprogram/pages/chat/chat.wxml -->
 <scroll-view
   class="chat-scroll"
   scroll-y
@@ -13,9 +13,9 @@
       <text class="date-text">{{messages[0].time}}</text>
     </view>
 
-    <block wx:for="{{messages}}" wx:key="index">
+    <block wx:for="{{messages}}" wx:key="id">
       <!-- User message -->
-      <view class="msg-row msg-right" wx:if="{{item.role === 'user'}}">
+      <view id="msg-{{item.id}}" class="msg-row msg-right" wx:if="{{item.role === 'user'}}">
         <view class="msg-avatar avatar-user">
           <text>我</text>
         </view>
@@ -25,7 +25,7 @@
       </view>
 
       <!-- AI message -->
-      <view class="msg-row msg-left" wx:if="{{item.role === 'assistant'}}">
+      <view id="msg-{{item.id}}" class="msg-row msg-left" wx:if="{{item.role === 'assistant'}}">
         <view class="msg-avatar avatar-ai">
           <text>AI</text>
         </view>
@@ -56,13 +56,11 @@
             </view>
           </view>
           <!-- Feedback -->
-          <view class="feedback" wx:if="{{item.feedback !== undefined}}">
-            <text class="feedback-text">{{item.feedback === 1 ? '👍' : item.feedback === -1 ? '👎' : ''}}</text>
-          </view>
-          <view class="feedback" wx:if="{{item.feedback === undefined && item.content}}">
+          <view class="feedback" wx:if="{{item.content && !item.error}}">
             <view class="feedback-btn {{item.feedback === 1 ? 'active' : ''}}" bindtap="onFeedback" data-index="{{index}}" data-value="1">👍</view>
             <view class="feedback-btn {{item.feedback === -1 ? 'active' : ''}}" bindtap="onFeedback" data-index="{{index}}" data-value="-1">👎</view>
           </view>
+          <view class="retry-btn" wx:if="{{item.error}}" bindtap="onRetry" data-index="{{index}}">重试</view>
         </view>
       </view>
     </block>

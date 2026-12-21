@@ -1,4 +1,4 @@
-﻿// miniprogram/pages/note-detail/note-detail.js
+// miniprogram/pages/note-detail/note-detail.js
 const api = require('../../utils/api');
 const { formatDate } = require('../../utils/format');
 
@@ -27,10 +27,10 @@ Page({
   async loadPages() {
     this.setData({ loading: true });
     try {
-      const data = await api.getPages(this.data.sectionId, this.data.notebookId);
+      const data = await api.getPages(this.data.notebookId, this.data.sectionId);
       const pages = (data.pages || []).map(p => ({
         ...p,
-        modifiedDate: formatDate(p.lastModifiedDateTime)
+        modifiedDate: formatDate(p.modifiedAt)
       }));
       this.setData({ pages, loading: false });
     } catch (e) {
@@ -50,7 +50,7 @@ Page({
           title: data.title || title,
           textContent: data.textContent || '（无文本内容）',
           attachments: data.attachments || [],
-          modifiedDate: formatDate(data.lastModifiedDateTime || data.lastModified),
+          modifiedDate: formatDate(data.modifiedAt || data.lastModified),
           oneNoteUrl: data.oneNoteUrl || ''
         }
       });

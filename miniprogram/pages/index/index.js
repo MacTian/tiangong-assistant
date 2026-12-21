@@ -1,4 +1,4 @@
-﻿// miniprogram/pages/index/index.js
+// miniprogram/pages/index/index.js
 const api = require('../../utils/api');
 const storage = require('../../utils/storage');
 const { formatDate, generateId } = require('../../utils/format');
@@ -9,16 +9,13 @@ Page({
     stats: { totalChunks: 0 },
     lastSyncText: '从未同步',
     authConnected: false,
-    recentQuestions: []
+    recentQuestions: [],
+    statsError: ''
   },
 
-  onLoad() {
-    this.loadStatus();
+  async onShow() {
+    await this.loadStatus();
     this.loadRecentQuestions();
-  },
-
-  onShow() {
-    this.loadStatus();
   },
 
   async loadStatus() {
@@ -32,10 +29,10 @@ Page({
     try {
       const data = await api.getKnowledgeBaseStats();
       if (data && data.totalChunks !== undefined) {
-        this.setData({ stats: { totalChunks: data.totalChunks } });
+        this.setData({ stats: { totalChunks: data.totalChunks }, statsError: '' });
       }
     } catch (e) {
-      // 云函数可能尚未部署，静默忽略
+      this.setData({ statsError: '统计暂不可用' });
     }
   },
 
@@ -75,5 +72,21 @@ Page({
     const idx = e.currentTarget.dataset.index;
     const conv = this.data.recentQuestions[idx];
     wx.navigateTo({ url: '/pages/chat/chat?id=' + conv.id });
+  },
+
+  goQuote() {
+    wx.navigateTo({ url: '/pages/quote/quote' });
+  },
+
+  goFavorites() {
+    wx.navigateTo({ url: '/pages/favorites/favorites' });
+  },
+
+  goFinance() {
+    wx.navigateTo({ url: '/pages/finance/index/index' });
+  },
+
+  goAdmin() {
+    wx.navigateTo({ url: '/pages/admin/index/index' });
   }
 });

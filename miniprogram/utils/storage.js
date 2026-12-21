@@ -1,4 +1,4 @@
-﻿// miniprogram/utils/storage.js
+// miniprogram/utils/storage.js
 const KEYS = {
   CONVERSATIONS: 'conversations',
   LAST_SYNC: 'lastSync',
@@ -45,5 +45,9 @@ module.exports = {
 
   getAuthStatus() {
     return wx.getStorageSync(KEYS.AUTH_STATUS) || { connected: false };
+  },
+
+  clearConversations() {
+    wx.removeStorageSync(KEYS.CONVERSATIONS);
   }
 };

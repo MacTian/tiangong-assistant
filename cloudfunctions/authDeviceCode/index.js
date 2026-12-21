@@ -52,6 +52,7 @@ exports.main = async (event, context) => {
       data: {
         userCode: deviceCodeData.user_code,
         verificationUrl: deviceCodeData.verification_uri,
+        interval: deviceCodeData.interval || 5,
         expiresIn: deviceCodeData.expires_in,
         message: deviceCodeData.message
       }

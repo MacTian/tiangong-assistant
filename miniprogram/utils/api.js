@@ -1,4 +1,4 @@
-﻿// miniprogram/utils/api.js
+// miniprogram/utils/api.js
 function callCloudFunction(name, data = {}) {
   return new Promise((resolve, reject) => {
     wx.cloud.callFunction({
@@ -23,8 +23,8 @@ module.exports = {
     return callCloudFunction('getNotebooks');
   },
 
-  getPages(sectionId, notebookId) {
-    return callCloudFunction('getPages', { sectionId, notebookId });
+  getPages(notebookId, sectionId) {
+    return callCloudFunction('getPages', { notebookId, sectionId });
   },
 
   getPageDetail(pageId) {
@@ -33,7 +33,7 @@ module.exports = {
 
   syncNotes(notebookIds = null) {
     const data = {};
-    if (notebookIds) {
+    if (Array.isArray(notebookIds)) {
       data.notebookIds = notebookIds;
     }
     return callCloudFunction('syncNotes', data);
@@ -43,12 +43,19 @@ module.exports = {
     return callCloudFunction('getSyncLogs', { limit });
   },
 
-  askQuestion(question, conversationId = null) {
-    return callCloudFunction('askQuestion', { question, conversationId });
+  askQuestion(question, conversationId = null, history = []) {
+    const data = { question };
+    if (conversationId) data.conversationId = conversationId;
+    if (Array.isArray(history) && history.length > 0) data.history = history;
+    return callCloudFunction('askQuestion', data);
   },
 
   authDeviceCode() {
     return callCloudFunction('authDeviceCode');
+  },
+
+  authPollToken() {
+    return callCloudFunction('authPollToken');
   },
 
   clearKnowledgeBase() {

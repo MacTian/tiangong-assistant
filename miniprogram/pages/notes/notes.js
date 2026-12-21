@@ -1,4 +1,4 @@
-﻿// miniprogram/pages/notes/notes.js
+// miniprogram/pages/notes/notes.js
 const api = require('../../utils/api');
 
 Page({
@@ -7,12 +7,8 @@ Page({
     notebooks: []
   },
 
-  onLoad() {
-    this.loadNotebooks();
-  },
-
   onShow() {
-    this.loadNotebooks();
+    return this.loadNotebooks();
   },
 
   async loadNotebooks() {
@@ -22,7 +18,7 @@ Page({
       const notebooks = (data.notebooks || []).map(nb => ({
         ...nb,
         expanded: false,
-        sections: []
+        sections: nb.sections || []
       }));
       this.setData({ notebooks, loading: false });
     } catch (e) {
@@ -31,30 +27,20 @@ Page({
     }
   },
 
-  async toggleNotebook(e) {
+  toggleNotebook(e) {
     const idx = e.currentTarget.dataset.index;
-    const notebooks = [...this.data.notebooks];
-    notebooks[idx].expanded = !notebooks[idx].expanded;
-
-    if (notebooks[idx].expanded && notebooks[idx].sections.length === 0) {
-      try {
-        const sectionData = await api.getPages(null, notebooks[idx].id);
-        notebooks[idx].sections = sectionData.sections || [];
-      } catch (err) {
-        notebooks[idx].sections = [];
-      }
-    }
-
-    this.setData({ notebooks });
+    const key = 'notebooks[' + idx + '].expanded';
+    this.setData({ [key]: !this.data.notebooks[idx].expanded });
   },
 
   onSectionTap(e) {
-    const sectionId = e.currentTarget.dataset.sectionid;
-    const notebookId = e.currentTarget.dataset.notebookid;
-    const sectionName = e.currentTarget.dataset.sectionname;
-    const notebookName = e.currentTarget.dataset.notebookname;
+    const { sectionid, notebookid, sectionname, notebookname } = e.currentTarget.dataset;
     wx.navigateTo({
-      url: '/pages/note-detail/note-detail?sectionId=' + sectionId + '&notebookId=' + notebookId + '&sectionName=' + encodeURIComponent(sectionName) + '&notebookName=' + encodeURIComponent(notebookName)
+      url: '/pages/note-detail/note-detail'
+        + '?notebookId=' + encodeURIComponent(notebookid)
+        + '&sectionId=' + encodeURIComponent(sectionid)
+        + '&sectionName=' + encodeURIComponent(sectionname)
+        + '&notebookName=' + encodeURIComponent(notebookname)
     });
   }
 });
