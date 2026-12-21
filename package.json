@@ -1,0 +1,15 @@
+{
+  "name": "tiangong-assistant",
+  "version": "2.0.0",
+  "private": true,
+  "description": "天工助手：OneNote RAG 知识库 + 每日一言/收藏 + 基金追踪 + License 管理",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.cjs\"",
+    "validate": "node scripts/validate-project.cjs"
+  },
+  "dependencies": {
+    "axios": "1.22.0",
+    "dotenv": "18.0.10",
+    "fs-extra": "11.4.1"
+  }
+}
