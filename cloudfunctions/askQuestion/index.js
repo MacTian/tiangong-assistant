@@ -1,6 +1,7 @@
 // cloudfunctions/askQuestion/index.js
 const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const { requireAllowed } = require('./auth');
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 const DEEPSEEK_EMBED_URL = 'https://api.deepseek.com/v1/embeddings';
@@ -87,6 +88,9 @@ async function callDeepSeek(messages) {
 }
 
 exports.main = async (event, context) => {
+  const auth = requireAllowed(cloud);
+  if (!auth.ok) return { code: 403, message: '当前微信用户无权访问该个人知识库' };
+  const owner = auth.openid;
   const { question, conversationId } = event;
 
   if (!question || !question.trim()) {

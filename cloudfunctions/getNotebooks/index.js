@@ -1,9 +1,13 @@
 // cloudfunctions/getNotebooks/index.js
 const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const { requireAllowed } = require('./auth');
 const db = cloud.database();
 
 exports.main = async (event, context) => {
+  const auth = requireAllowed(cloud);
+  if (!auth.ok) return { code: 403, message: '当前微信用户无权访问该个人知识库' };
+  const owner = auth.openid;
   try {
     const meta = await db.collection('note_metadata')
       .field({ notebook: true, section: true, page_id: true })

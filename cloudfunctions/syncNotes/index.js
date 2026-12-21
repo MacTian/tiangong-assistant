@@ -1,6 +1,7 @@
 // cloudfunctions/syncNotes/index.js
 const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const { requireAllowed } = require('./auth');
 const db = cloud.database();
 
 const GRAPH_BASE = 'https://graph.microsoft.com/v1.0';
@@ -169,6 +170,9 @@ async function upsertChunks(chunks, meta) {
 }
 
 exports.main = async (event, context) => {
+  const auth = requireAllowed(cloud);
+  if (!auth.ok) return { code: 403, message: '当前微信用户无权访问该个人知识库' };
+  const owner = auth.openid;
   const startTime = Date.now();
   let added = 0, updated = 0, errors = 0;
 

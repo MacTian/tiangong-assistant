@@ -1,6 +1,7 @@
 // cloudfunctions/authDeviceCode/index.js
 const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
+const { requireAllowed } = require('./auth');
 const db = cloud.database();
 
 const MS_DEVICE_CODE_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/devicecode';
@@ -8,6 +9,9 @@ const AZURE_CLIENT_ID = process.env.AZURE_CLIENT_ID || '';
 const AZURE_TENANT_ID = process.env.AZURE_TENANT_ID || 'common';
 
 exports.main = async (event, context) => {
+  const auth = requireAllowed(cloud);
+  if (!auth.ok) return { code: 403, message: '当前微信用户无权访问该个人知识库' };
+  const owner = auth.openid;
   try {
     const postBody = `client_id=${encodeURIComponent(AZURE_CLIENT_ID)}&scope=${encodeURIComponent('https://graph.microsoft.com/Notes.Read offline_access')}`;
 
