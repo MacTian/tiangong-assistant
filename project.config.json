@@ -1,0 +1,23 @@
+{
+  "description": "天工助手 — OneNote 个人知识库 + 生活工具",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "compileType": "miniprogram",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true,
+    "minifyWXML": true,
+    "minifyWXSS": true,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "ignoreUploadUnusedFiles": true
+  },
+  "appid": "wx96770931062908b2",
+  "projectname": "tiangong-assistant",
+  "libVersion": "3.6.5",
+  "condition": {}
+}
