@@ -260,3 +260,13 @@
   color: #ffffff;
   line-height: 1;
 }
+
+.error-banner {
+  margin: -8rpx 0 20rpx;
+  padding: 16rpx 22rpx;
+  border-radius: 12rpx;
+  background: #fff3e0;
+  color: #a35400;
+  font-size: 24rpx;
+  line-height: 1.5;
+}

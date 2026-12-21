@@ -1,45 +1,47 @@
 <view class="container">
   <view class="header">
     <text class="title">隐私政策</text>
-    <text class="update-date">更新日期：2026年5月4日</text>
+    <text class="update-date">更新日期：2026年12月21日</text>
   </view>
 
   <view class="section">
     <text class="section-title">一、引言</text>
-    <text class="section-content">天工小助手（以下简称"我们"或"本小程序"）非常重视您的隐私。本隐私政策说明了我们如何收集、使用和保护您的信息。</text>
+    <text class="section-content">天工助手（以下简称“我们”或“本小程序”）重视你的隐私。本政策说明各功能实际会用到哪些数据、会发送到哪些第三方，以及你如何选择。首次使用前请阅读并决定是否同意；不同意时不会进入需要联网的功能。</text>
   </view>
 
   <view class="section">
-    <text class="section-title">二、信息收集</text>
-    <text class="section-content">本小程序收集的信息包括：
-    1. 您主动收藏的金句数据，仅存储在您的设备本地，不会上传到任何服务器。
-    2. 一言 API（v1.hitokoto.cn）返回的金句内容，仅用于展示，不会被存储或用于其他目的。</text>
+    <text class="section-title">二、OneNote 知识库与问答（可选）</text>
+    <text class="section-content">只有在你主动连接并同步 OneNote 后，本小程序才通过 Microsoft Graph 读取你授权的笔记和笔记本名称、标题、修改时间等元数据。微软授权令牌保存在微信云开发数据库的云函数侧；笔记正文、分块和向量保存在你的 Supabase 项目中，同步元数据和同步日志保存在微信云开发数据库。
+    笔记文本片段会发送给 OpenAI（默认 Embedding 服务，模型 text-embedding-3-small）生成向量；你提问时，问题和检索到的笔记片段会发送给 DeepSeek（对话模型）生成回答，回答与来源会保存在你的本机微信存储中。请不要在 OneNote 中放入你不愿交给这些服务处理的内容。此功能不要求提供 OneNote 账号密码。</text>
   </view>
 
   <view class="section">
-    <text class="section-title">三、信息使用</text>
-    <text class="section-content">我们收集的信息仅用于：
-    1. 展示每日金句内容。
-    2. 在您的设备本地保存和管理您的收藏列表。</text>
+    <text class="section-title">三、每日一言与收藏（本地功能）</text>
+    <text class="section-content">打开每日一言时，小程序会请求 v1.hitokoto.cn 获取一句公开内容；该请求会按互联网服务惯例暴露 IP、请求时间等网络信息。收藏列表和你的一句收藏内容仅保存在本机微信存储，不上传到我们的服务器。</text>
   </view>
 
   <view class="section">
-    <text class="section-title">四、数据存储</text>
-    <text class="section-content">您的收藏数据仅存储在您的设备本地（通过微信小程序的本地存储 API），我们不会将您的数据上传到任何服务器。清除小程序缓存或卸载小程序将导致收藏数据丢失。
-    理财功能中的持仓份额、成本价等数据同样纯本地存储，不上传至任何服务器。</text>
+    <text class="section-title">四、基金理财（本地持仓 + 第三方行情）</text>
+    <text class="section-content">你填写的基金代码、持有份额、成本价和备注仅保存在本机微信存储。查看行情或搜索基金时，基金代码或搜索关键词会发送给东方财富/天天基金（fundgz.1234567.com.cn、fundsuggest.eastmoney.com、fund.eastmoney.com）；交易日判断还会请求 x2rr.github.io 的节假日表。上述第三方会按互联网服务规则接触请求信息、IP 和设备网络信息；行情仅供参考，不构成投资建议。</text>
   </view>
 
   <view class="section">
-    <text class="section-title">五、第三方服务</text>
-    <text class="section-content">本小程序使用了以下第三方服务：
-    1. 一言 API（v1.hitokoto.cn）：用于获取每日金句内容。该服务的隐私政策请参考其官方网站。
-    2. 东方财富/天天基金 API：用于获取基金行情数据，仅供参考，不构成投资建议。</text>
+    <text class="section-title">五、License 管理后台（仅管理员主动使用）</text>
+    <text class="section-content">在“设置 → License 管理”登录时，你输入的用户名和密码会发送给 mylicense.up.railway.app 进行验证，验证成功后的管理员令牌仅保存在本机内存，不写入微信存储，关闭小程序或收到 401 后需重新登录。使用审批、吊销、日志等功能时，请求会携带该令牌并访问同一服务器。
+    离线授权时，你选择的设备指纹文件中的设备指纹、设备信息、软件 ID、授权备注会发送给同一服务器以生成授权文件；生成的 JSON 仅用于复制保存。管理后台的令牌和权限来自该外部服务，请只由管理员本人操作，不要向他人分享令牌或授权文件。</text>
   </view>
 
   <view class="section">
-    <text class="section-title">六、联系我们</text>
-    <text class="section-content">如果您对本隐私政策有任何疑问，请通过小程序内的客服功能联系我们。</text>
+    <text class="section-title">六、本地保存与你的选择</text>
+    <text class="section-content">本机微信存储会保存：问答记录及来源、收藏金句、基金持仓与成本、隐私同意状态、已关闭的同步笔记本选择、OneNote 连接状态和节假日缓存。你可以在设置中清空知识库与本地问答记录，在收藏页清空收藏；卸载小程序会清除本机数据。云端的 OneNote 令牌、元数据、向量库和同步日志需要你在对应微信云环境/Supabase 项目中删除，或先清空知识库并撤销授权。我们不会出售你的个人信息，也不使用数据做广告画像。</text>
+  </view>
+
+  <view class="section">
+    <text class="section-title">七、第三方清单与联系</text>
+    <text class="section-content">第三方接收方包括：Microsoft Graph（OneNote 读取与授权）、微信云开发（云函数与元数据）、Supabase（向量存储）、OpenAI 或你部署时配置的其他 Embedding 兼容服务（文本向量化）、DeepSeek（问答生成）、v1.hitokoto.cn（每日一言）、东方财富/天天基金三个行情域名、x2rr.github.io（交易日节假日表）、mylicense.up.railway.app（License 管理）。其处理还受各自隐私政策约束。
+    如对本政策有疑问，请通过小程序内客服或项目仓库 Issue 联系我们。</text>
   </view>
 
   <button class="agree-btn" bindtap="onAgree">我已阅读并同意</button>
+  <button class="disagree-btn" bindtap="onDisagree">不同意并退出</button>
 </view>

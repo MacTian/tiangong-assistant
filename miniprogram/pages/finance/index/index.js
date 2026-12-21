@@ -1,4 +1,5 @@
-const { getFundData, mergeFundData } = require('../../../utils/fund-api')
+const { getFundData } = require('../../../utils/fund-api')
+const { mergeFundData, unavailableFundView, calcSummary: buildSummary } = require('../../../utils/fund-model')
 const { loadHoliday, isDuringTrading } = require('../../../utils/trade-date')
 
 const HOLDINGS_KEY = 'finance_holdings'
@@ -8,41 +9,44 @@ Page({
     loading: true,
     list: [],
     summary: {
-      totalAmount: '--',
-      totalGains: '--',
-      totalGainsRate: '--',
-      todayGains: '--',
-      todayGainsRate: '--',
-      fundCount: 0
+      totalAmount: '--', totalGains: '--', totalGainsRate: '--',
+      todayGains: '--', todayGainsRate: '--', fundCount: 0
     },
     trading: false,
     autoRefresh: true,
     showAmount: true,
     sortAsc: true,
     lastUpdate: '',
+    errorMsg: '',
     timer: null
   },
 
-  async onShow() {
+  onShow() {
+    this._hidden = false
     this.loadHoldings()
+    this.initializeTrading()
+    return this.refreshData()
+  },
+
+  async initializeTrading() {
     await loadHoliday()
+    if (this._hidden) return
     this.setData({ trading: isDuringTrading() })
-    this.refreshData()
     this.startAutoRefresh()
   },
 
   onHide() {
+    this._hidden = true
     this.stopAutoRefresh()
   },
 
   onUnload() {
+    this._hidden = true
     this.stopAutoRefresh()
   },
 
   onPullDownRefresh() {
-    this.refreshData().then(() => {
-      wx.stopPullDownRefresh()
-    })
+    this.refreshData().then(() => wx.stopPullDownRefresh())
   },
 
   loadHoldings() {
@@ -51,98 +55,57 @@ Page({
   },
 
   async refreshData() {
-    const { holdings } = this.data
-    if (!holdings || holdings.length === 0) {
+    const holdings = this.data.holdings || []
+    const sequence = (this._refreshSequence || 0) + 1
+    this._refreshSequence = sequence
+    if (holdings.length === 0) {
       this.setData({
         loading: false,
         list: [],
+        errorMsg: '',
         summary: { totalAmount: '--', totalGains: '--', totalGainsRate: '--', todayGains: '--', todayGainsRate: '--', fundCount: 0 }
       })
       return
     }
 
-    this.setData({ loading: true })
+    this.setData({ loading: true, errorMsg: '' })
     try {
-      const codes = holdings.map(h => h.code).join(',')
-      const apiData = await getFundData(codes)
-
+      const result = await getFundData(holdings.map(h => h.code).join(','))
+      if (sequence !== this._refreshSequence) return
+      const byCode = new Map((result.items || []).map(item => [item.fundcode, item]))
+      const failures = new Map((result.failures || []).map(item => [item.code, item.error]))
       const list = holdings.map(holding => {
-        const apiItem = apiData.find(d => d.fundcode === holding.code)
-        if (apiItem) {
-          return { ...mergeFundData(apiItem, holding), sectors: holding.sectors || [] }
-        }
-        return {
-          fundcode: holding.code,
-          name: holding.name,
-          dwjz: 0, gsz: 0, gszzl: 0,
-          jzrq: '', gztime: '', hasReplace: false,
-          num: holding.num, cost: holding.cost,
-          amount: 0, gains: 0, costGains: 0, costGainsRate: 0,
-          sectors: holding.sectors || []
-        }
+        const quote = byCode.get(holding.code)
+        if (quote) return { ...mergeFundData(quote, holding), sectors: holding.sectors || [] }
+        return unavailableFundView(holding, failures.get(holding.code))
       })
 
-      // 按今日预估收益百分比排序
       const sortAsc = this.data.sortAsc
       list.sort((a, b) => sortAsc ? (a.gszzl || 0) - (b.gszzl || 0) : (b.gszzl || 0) - (a.gszzl || 0))
-
-      // 取最新估值时间
-      const updateTime = list.find(item => item.gztime)
+      const updateTime = list.find(item => item.hasQuote && item.gztime)
+      const failedCount = (result.failures || []).length
+      const errorMsg = failedCount > 0 ? `${failedCount} 只基金行情获取失败，汇总暂不可用，请稍后重试。` : ''
       this.setData({
         list,
         loading: false,
         trading: isDuringTrading(),
-        lastUpdate: updateTime ? updateTime.gztime : ''
+        lastUpdate: updateTime ? updateTime.gztime : '',
+        errorMsg
       })
-      this.calcSummary(list)
+      this.calcSummary(list, failedCount > 0)
+      if (failedCount > 0) wx.showToast({ title: '部分行情获取失败', icon: 'none' })
     } catch (err) {
+      if (sequence !== this._refreshSequence) return
       console.error('刷新基金数据失败:', err)
-      // API 失败时仍显示基金列表（无行情数据）
-      const list = holdings.map(holding => ({
-        fundcode: holding.code,
-        name: holding.name,
-        dwjz: 0, gsz: 0, gszzl: 0,
-        jzrq: '', gztime: '', hasReplace: false,
-        num: holding.num, cost: holding.cost,
-        amount: 0, gains: 0, costGains: 0, costGainsRate: 0,
-        sectors: holding.sectors || []
-      }))
-      this.setData({ list, loading: false })
-      wx.showToast({ title: '行情获取失败，显示本地数据', icon: 'none' })
+      const list = holdings.map(holding => unavailableFundView(holding, '行情获取失败'))
+      this.setData({ list, loading: false, errorMsg: '行情获取失败，请稍后重试。', lastUpdate: '' })
+      this.calcSummary(list, true)
+      wx.showToast({ title: '行情获取失败，请稍后重试', icon: 'none' })
     }
   },
 
-  calcSummary(list) {
-    let totalAmount = 0
-    let totalCost = 0
-    let totalGains = 0
-    let todayGains = 0
-    let count = 0
-
-    list.forEach(item => {
-      if (item.amount > 0) {
-        totalAmount += item.amount
-        totalCost += item.cost * item.num
-        totalGains += item.costGains
-        todayGains += item.gains
-        count++
-      }
-    })
-
-    const totalGainsRate = totalCost > 0 ? Number((totalGains / totalCost * 100).toFixed(2)) : 0
-    const todayBase = totalAmount - todayGains
-    const todayGainsRate = todayBase > 0 ? Number((todayGains / todayBase * 100).toFixed(2)) : 0
-
-    this.setData({
-      summary: {
-        totalAmount: count > 0 ? totalAmount.toFixed(2) : '--',
-        totalGains: count > 0 ? totalGains.toFixed(2) : '--',
-        totalGainsRate: count > 0 ? totalGainsRate.toFixed(2) : '--',
-        todayGains: count > 0 ? todayGains.toFixed(2) : '--',
-        todayGainsRate: count > 0 ? todayGainsRate.toFixed(2) : '--',
-        fundCount: list.length
-      }
-    })
+  calcSummary(list, incomplete) {
+    this.setData({ summary: buildSummary(list, { incomplete: !!incomplete }) })
   },
 
   onToggleAmount() {
@@ -157,11 +120,10 @@ Page({
 
   startAutoRefresh() {
     this.stopAutoRefresh()
-    if (!this.data.autoRefresh) return
-    if (!isDuringTrading()) return
-
+    if (!this.data.autoRefresh || !isDuringTrading()) return
+    if (this.data.timer) return
     const timer = setInterval(() => {
-      this.refreshData()
+      if (!this.data.loading && !this._hidden) this.refreshData()
     }, 60000)
     this.setData({ timer })
   },
@@ -186,8 +148,7 @@ Page({
   },
 
   onTapFund(e) {
-    const code = e.currentTarget.dataset.code
-    wx.navigateTo({ url: `/pages/finance/detail/detail?code=${encodeURIComponent(code)}` })
+    wx.navigateTo({ url: `/pages/finance/detail/detail?code=${encodeURIComponent(e.currentTarget.dataset.code)}` })
   },
 
   onLongPressFund(e) {
@@ -195,11 +156,7 @@ Page({
     wx.showModal({
       title: '提示',
       content: `确定删除${name}？删除后持仓数据将丢失`,
-      success: (res) => {
-        if (res.confirm) {
-          this.deleteFund(code)
-        }
-      }
+      success: (res) => { if (res.confirm) this.deleteFund(code) }
     })
   },
 

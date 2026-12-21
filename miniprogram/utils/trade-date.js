@@ -1,107 +1,118 @@
-// utils/trade-date.js
-// 交易日判断（holiday.json + 精确时段判断）
+// Trading-day helpers. Holiday data is optional; a failed/slow request never blocks the UI.
+const config = require('./config');
 
-const HOLIDAY_URL = 'https://x2rr.github.io/funds/holiday.json'
-const HOLIDAY_KEY = 'finance_holiday'
-const HOLIDAY_CACHE_DAYS = 30
+const DEFAULT_HOLIDAY_URL = 'https://x2rr.github.io/funds/holiday.json';
+const HOLIDAY_KEY = 'finance_holiday_v2';
+const HOLIDAY_CACHE_DAYS = 30;
+const CHINA_OFFSET_MS = 8 * 60 * 60 * 1000;
 
-let holidayData = null
+let holidayData = null;
 
-/**
- * 加载节假日数据
- * 缓存策略：30天过期重新拉取，网络失败降级为周一至周五判断
- */
-async function loadHoliday() {
-  const cached = wx.getStorageSync(HOLIDAY_KEY)
-  if (cached && cached.data && cached.timestamp) {
-    const age = Date.now() - cached.timestamp
-    if (age < HOLIDAY_CACHE_DAYS * 24 * 60 * 60 * 1000) {
-      holidayData = cached.data
-      return
-    }
-  }
+function chinaParts(date) {
+  const china = new Date(date.getTime() + CHINA_OFFSET_MS);
+  return {
+    year: china.getUTCFullYear(),
+    month: china.getUTCMonth() + 1,
+    day: china.getUTCDate(),
+    weekday: china.getUTCDay(),
+    hours: china.getUTCHours(),
+    minutes: china.getUTCMinutes(),
+    dateStr: `${china.getUTCFullYear()}-${String(china.getUTCMonth() + 1).padStart(2, '0')}-${String(china.getUTCDate()).padStart(2, '0')}`
+  };
+}
 
-  try {
-    const data = await new Promise((resolve, reject) => {
-      wx.request({
-        url: HOLIDAY_URL,
+function cacheIsValid(cached, now) {
+  if (!cached || !cached.data || !cached.timestamp) return false;
+  const age = now.getTime() - cached.timestamp;
+  if (age < 0 || age >= HOLIDAY_CACHE_DAYS * 24 * 60 * 60 * 1000) return false;
+  return Number(cached.year) === chinaParts(now).year;
+}
+
+function requestHoliday(url, timeoutMs, wxApi) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    let timer = null;
+    let task = null;
+    const finish = (fn, value) => {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      fn(value);
+    };
+    timer = setTimeout(() => {
+      if (task && typeof task.abort === 'function') task.abort();
+      finish(reject, new Error('节假日数据请求超时'));
+    }, timeoutMs);
+    try {
+      task = wxApi.request({
+        url,
+        timeout: timeoutMs,
         success(res) {
-          if (res.statusCode === 200 && res.data) {
-            resolve(res.data)
-          } else {
-            reject(new Error('节假日数据请求失败'))
-          }
+          if (res.statusCode === 200 && res.data && typeof res.data === 'object') finish(resolve, res.data);
+          else finish(reject, new Error('节假日数据请求失败'));
         },
-        fail(err) {
-          reject(err)
-        }
-      })
-    })
-    holidayData = data
-    wx.setStorageSync(HOLIDAY_KEY, {
-      data: data,
-      timestamp: Date.now()
-    })
+        fail(err) { finish(reject, err || new Error('节假日数据请求失败')); }
+      });
+    } catch (err) {
+      finish(reject, err);
+    }
+  });
+}
+
+async function loadHoliday(options = {}) {
+  const wxApi = options.wx || wx;
+  const now = options.now || new Date();
+  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 5000;
+  const url = options.url || config.holidayUrl || DEFAULT_HOLIDAY_URL;
+  if (!url) return null;
+  try {
+    const cached = wxApi.getStorageSync(HOLIDAY_KEY);
+    if (!options.force && cacheIsValid(cached, now)) {
+      holidayData = cached.data;
+      return holidayData;
+    }
+    const data = await requestHoliday(url, timeoutMs, wxApi);
+    holidayData = data;
+    wxApi.setStorageSync(HOLIDAY_KEY, { data, timestamp: now.getTime(), year: chinaParts(now).year });
+    return holidayData;
   } catch (err) {
-    console.error('加载节假日数据失败，使用降级策略:', err)
+    console.error('加载节假日数据失败，使用降级策略:', err && err.message ? err.message : err);
+    return holidayData;
   }
 }
 
 function isHoliday(dateStr) {
-  if (!holidayData) return false
-  const year = dateStr.substr(0, 4)
-  const yearData = holidayData[year]
-  if (!yearData) return false
-  return yearData.holiday && yearData.holiday.includes(dateStr)
+  if (!holidayData) return false;
+  const yearData = holidayData[dateStr.slice(0, 4)];
+  if (!yearData) return false;
+  const days = yearData.holiday || yearData.holidays || [];
+  return Array.isArray(days) && days.includes(dateStr);
 }
 
-function isWeekend(date) {
-  const day = date.getDay()
-  return day === 0 || day === 6
-}
-
-/**
- * 判断指定日期是否为交易日（不含时段判断）
- * @param {Date} date 默认当前时间
- * @returns {boolean}
- */
 function isTradeDay(date) {
-  date = date || new Date()
-  const utc = date.getTime() + date.getTimezoneOffset() * 60 * 1000
-  const cnDate = new Date(utc + 8 * 60 * 60 * 1000)
-  const dateStr = `${cnDate.getFullYear()}-${String(cnDate.getMonth() + 1).padStart(2, '0')}-${String(cnDate.getDate()).padStart(2, '0')}`
-
-  if (isHoliday(dateStr)) return false
-  if (isWeekend(cnDate)) return false
-  return true
+  const target = date || new Date();
+  const parts = chinaParts(target);
+  if (parts.weekday === 0 || parts.weekday === 6) return false;
+  if (isHoliday(parts.dateStr)) return false;
+  return true;
 }
 
-/**
- * 判断当前是否为交易时段（精确到分钟）
- * 交易时段：工作日 9:30-11:35, 13:00-15:05（排除节假日）
- * 时区：东八区（UTC+8）
- * @returns {boolean}
- */
-function isDuringTrading() {
-  const now = new Date()
-  if (!isTradeDay(now)) return false
+function isDuringTrading(date) {
+  const target = date || new Date();
+  if (!isTradeDay(target)) return false;
+  const parts = chinaParts(target);
+  const minutes = parts.hours * 60 + parts.minutes;
+  return (minutes >= 570 && minutes <= 695) || (minutes >= 780 && minutes <= 905);
+}
 
-  const utc = now.getTime() + now.getTimezoneOffset() * 60 * 1000
-  const cnNow = new Date(utc + 8 * 60 * 60 * 1000)
-  const hours = cnNow.getHours()
-  const minutes = cnNow.getMinutes()
-  const time = hours * 60 + minutes
-
-  // 9:30 (570) ~ 11:35 (695)
-  if (time >= 570 && time <= 695) return true
-  // 13:00 (780) ~ 15:05 (905)
-  if (time >= 780 && time <= 905) return true
-
-  return false
+function setHolidayDataForTests(data) {
+  holidayData = data;
 }
 
 module.exports = {
   loadHoliday,
   isTradeDay,
-  isDuringTrading
-}
+  isDuringTrading,
+  isHoliday,
+  setHolidayDataForTests
+};

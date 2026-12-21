@@ -15,18 +15,22 @@
     <view class="summary-row">
       <view class="summary-item">
         <text class="summary-item-label">持仓收益</text>
-        <text class="summary-item-value {{summary.totalGains >= 0 ? 'up' : 'down'}}">
+        <text class="summary-item-value {{summary.totalGains !== '--' && summary.totalGains >= 0 ? 'up' : 'down'}}">
           {{showAmount ? summary.totalGains : '****'}} ({{summary.totalGainsRate}}%)
         </text>
       </view>
       <view class="summary-item">
         <text class="summary-item-label">今日预估收益</text>
-        <text class="summary-item-value {{summary.todayGains >= 0 ? 'up' : 'down'}}">
+        <text class="summary-item-value {{summary.todayGains !== '--' && summary.todayGains >= 0 ? 'up' : 'down'}}">
           {{showAmount ? summary.todayGains : '****'}} ({{summary.todayGainsRate}}%)
         </text>
       </view>
     </view>
     <text class="summary-count" wx:if="{{summary.fundCount > 0}}">含{{summary.fundCount}}只基金</text>
+  </view>
+
+  <view class="error-banner" wx:if="{{errorMsg}}">
+    <text>{{errorMsg}}</text>
   </view>
 
   <!-- 加载状态 -->
@@ -60,10 +64,13 @@
         </view>
       </view>
       <view class="fund-right">
-        <text class="fund-gains {{item.gains >= 0 ? 'up' : 'down'}}">
+        <text class="fund-gains {{item.hasQuote && item.hasTodayGain ? (item.gains >= 0 ? 'up' : 'down') : ''}}" wx:if="{{item.hasQuote && item.hasTodayGain}}">
           {{showAmount ? (item.gains >= 0 ? '+' : '') + item.gains : '****'}} ({{item.gszzl >= 0 ? '+' : ''}}{{item.gszzl}}%)
         </text>
-        <text class="fund-amount">{{showAmount ? item.amount : '****'}} <text class="{{item.costGains >= 0 ? 'up' : 'down'}}">{{showAmount ? item.costGains : '****'}} ({{item.costGainsRate}}%)</text></text>
+        <text class="fund-gains" wx:elif="{{item.hasQuote}}">--</text>
+        <text class="fund-gains" wx:else>行情暂不可用</text>
+        <text class="fund-amount" wx:if="{{item.hasQuote}}">{{showAmount ? item.amount : '****'}} <text class="{{item.costGains >= 0 ? 'up' : 'down'}}">{{showAmount ? item.costGains : '****'}} ({{item.costGainsRate}}%)</text></text>
+        <text class="fund-amount" wx:else>金额 --</text>
       </view>
     </view>
   </view>

@@ -89,6 +89,20 @@
   margin-bottom: 16rpx;
 }
 
+.chart-error {
+  display: block;
+  padding: 10rpx 0 16rpx;
+  color: #a35400;
+  font-size: 24rpx;
+}
+
+.quote-error {
+  display: block;
+  margin-top: 8rpx;
+  color: #a35400;
+  font-size: 24rpx;
+}
+
 .chart-title {
   font-size: 28rpx;
   color: #2c3e50;

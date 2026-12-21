@@ -1,7 +1,6 @@
 const { searchFund } = require('../../../utils/fund-api')
 
 const HOLDINGS_KEY = 'finance_holdings'
-let searchTimer = null
 
 Page({
   data: {
@@ -15,26 +14,35 @@ Page({
     this.setData({ holdings: wx.getStorageSync(HOLDINGS_KEY) || [] })
   },
 
+  onUnload() {
+    if (this._searchTimer) clearTimeout(this._searchTimer)
+    this._searchSequence = (this._searchSequence || 0) + 1
+  },
+
   onInput(e) {
     const keyword = e.detail.value.trim()
     this.setData({ keyword })
 
-    if (searchTimer) clearTimeout(searchTimer)
+    if (this._searchTimer) clearTimeout(this._searchTimer)
 
     if (keyword.length === 0) {
+      this._searchSequence = (this._searchSequence || 0) + 1
       this.setData({ searchResult: [], searching: false })
       return
     }
 
-    searchTimer = setTimeout(() => {
+    this._searchTimer = setTimeout(() => {
       this.doSearch(keyword)
     }, 300)
   },
 
   async doSearch(keyword) {
+    const sequence = (this._searchSequence || 0) + 1
+    this._searchSequence = sequence
     this.setData({ searching: true })
     try {
       const result = await searchFund(keyword)
+      if (sequence !== this._searchSequence || keyword !== this.data.keyword) return
       const holdings = this.data.holdings
       const list = result.map(item => ({
         ...item,
@@ -42,6 +50,7 @@ Page({
       }))
       this.setData({ searchResult: list, searching: false })
     } catch (err) {
+      if (sequence !== this._searchSequence) return
       this.setData({ searching: false })
       wx.showToast({ title: '搜索失败，请重试', icon: 'none' })
     }

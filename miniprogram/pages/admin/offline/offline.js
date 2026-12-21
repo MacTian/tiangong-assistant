@@ -1,4 +1,5 @@
 const licenseApi = require('../../../utils/license-api')
+const { decodeBase64Utf8 } = require('../../../utils/base64')
 
 Page({
   data: {
@@ -13,6 +14,7 @@ Page({
     activating: false,
     licenseResult: null,
     licenseFileBase64: '',
+    licenseFileText: '',
     licenseFileName: '',
     errorMsg: '',
     durationOptions: [
@@ -112,6 +114,21 @@ Page({
         const result = res.data || res
         const code = result.licenseCode || 'offline'
         const base64 = result.licenseFileBase64 || result.LicenseFileBase64 || result.licenseFile || ''
+        let licenseFileText = ''
+        try {
+          licenseFileText = decodeBase64Utf8(base64)
+          const parsed = JSON.parse(licenseFileText.replace(/^\uFEFF/, ''))
+          if (!parsed || typeof parsed !== 'object') throw new Error('invalid json')
+        } catch (err) {
+          this.setData({
+            step: 3,
+            licenseResult: null,
+            licenseFileBase64: '',
+            licenseFileText: '',
+            errorMsg: '服务端返回的授权文件为空或无法解码，请重试或联系管理员。'
+          })
+          return
+        }
 
         this.setData({
           step: 3,
@@ -122,6 +139,7 @@ Page({
             expiresAtFormatted: result.expiresAt ? this.formatTime(result.expiresAt) : ''
           },
           licenseFileBase64: base64,
+          licenseFileText,
           licenseFileName: `license-${code}.json`
         })
       } else {
@@ -141,49 +159,21 @@ Page({
   },
 
   downloadLicenseFile() {
-    const { licenseFileBase64, licenseResult } = this.data
-    if (!licenseFileBase64) {
+    const { licenseFileText, licenseResult, licenseFileName } = this.data
+    if (!licenseFileText) {
       wx.showToast({ title: '无授权文件数据', icon: 'none' })
       return
     }
-
-    const code = licenseResult.licenseCode || 'offline'
-    const fileName = `license-${code}.json`
-    const fs = wx.getFileSystemManager()
-    const tempPath = `${wx.env.USER_DATA_PATH}/${fileName}`
-
-    try {
-      fs.writeFile({
-        filePath: tempPath,
-        data: licenseFileBase64,
-        encoding: 'base64',
-        success: () => {
-          wx.saveFileToDisk({
-            filePath: tempPath,
-            success: () => {
-              wx.showToast({ title: '文件已保存', icon: 'success' })
-            },
-            fail: (err) => {
-              if (err.errMsg && err.errMsg.indexOf('cancel') !== -1) return
-              // 降级：用 openDocument
-              wx.openDocument({
-                filePath: tempPath,
-                showMenu: true,
-                fileType: 'json',
-                fail: () => {
-                  wx.showToast({ title: '保存失败', icon: 'none' })
-                }
-              })
-            }
-          })
-        },
-        fail: () => {
-          wx.showToast({ title: '文件写入失败', icon: 'none' })
-        }
-      })
-    } catch (e) {
-      wx.showToast({ title: '下载失败', icon: 'none' })
-    }
+    wx.setClipboardData({
+      data: licenseFileText,
+      success: () => {
+        wx.showModal({
+          title: '授权文件已复制',
+          content: `请粘贴并保存为 ${licenseFileName || 'license.json'}，再导入客户端。`,
+          showCancel: false
+        })
+      }
+    })
   },
 
   reset() {
@@ -198,6 +188,7 @@ Page({
       notes: '',
       licenseResult: null,
       licenseFileBase64: '',
+      licenseFileText: '',
       licenseFileName: '',
       errorMsg: ''
     })
