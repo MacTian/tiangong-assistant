@@ -4,16 +4,23 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const { requireAllowed } = require('./auth');
 const db = cloud.database();
 
-const MS_DEVICE_CODE_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/devicecode';
 const AZURE_CLIENT_ID = process.env.AZURE_CLIENT_ID || '';
 const AZURE_TENANT_ID = process.env.AZURE_TENANT_ID || 'common';
+const MS_DEVICE_CODE_URL = `https://login.microsoftonline.com/${encodeURIComponent(AZURE_TENANT_ID)}/oauth2/v2.0/devicecode`;
 
 exports.main = async (event, context) => {
   const auth = requireAllowed(cloud);
   if (!auth.ok) return { code: 403, message: '当前微信用户无权访问该个人知识库' };
   const owner = auth.openid;
   try {
-    const postBody = `client_id=${encodeURIComponent(AZURE_CLIENT_ID)}&scope=${encodeURIComponent('https://graph.microsoft.com/Notes.Read offline_access')}`;
+    const params = [
+      `client_id=${encodeURIComponent(AZURE_CLIENT_ID)}`,
+      `scope=${encodeURIComponent('https://graph.microsoft.com/Notes.Read offline_access')}`
+    ];
+    if (process.env.AZURE_CLIENT_SECRET) {
+      params.push(`client_secret=${encodeURIComponent(process.env.AZURE_CLIENT_SECRET)}`);
+    }
+    const postBody = params.join('&');
 
     const response = await fetch(MS_DEVICE_CODE_URL, {
       method: 'POST',
@@ -29,6 +36,7 @@ exports.main = async (event, context) => {
 
     await db.collection('auth_state').add({
       data: {
+        owner_openid: owner,
         deviceCode: deviceCodeData.device_code,
         userCode: deviceCodeData.user_code,
         verificationUrl: deviceCodeData.verification_uri,

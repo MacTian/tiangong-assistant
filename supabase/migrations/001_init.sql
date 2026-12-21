@@ -1,32 +1,37 @@
--- 启用 pgvector 扩展
+-- 001_init.sql — fresh installs. Existing projects: run 002_rpc.sql and 003_security_and_chunks.sql too.
 CREATE EXTENSION IF NOT EXISTS vector;
 
--- 笔记分块向量表
+-- Owner-scoped note chunks. owner_openid is the WeChat OPENID of the single allowed owner.
 CREATE TABLE IF NOT EXISTS note_chunks (
-  id          BIGSERIAL PRIMARY KEY,
-  content     TEXT NOT NULL,
-  embedding   vector(1536),
-  notebook    TEXT NOT NULL DEFAULT '',
-  section     TEXT NOT NULL DEFAULT '',
-  page_title  TEXT NOT NULL DEFAULT '',
-  page_id     TEXT NOT NULL DEFAULT '',
-  page_url    TEXT,
-  modified_at TIMESTAMPTZ,
-  created_at  TIMESTAMPTZ DEFAULT now()
+  id            BIGSERIAL PRIMARY KEY,
+  owner_openid  TEXT NOT NULL DEFAULT '',
+  page_id       TEXT NOT NULL,
+  chunk_index   INTEGER NOT NULL DEFAULT 0,
+  content       TEXT NOT NULL,
+  embedding     vector(1536) NOT NULL,
+  notebook      TEXT NOT NULL DEFAULT '',
+  notebook_id   TEXT NOT NULL DEFAULT '',
+  section       TEXT NOT NULL DEFAULT '',
+  section_id    TEXT NOT NULL DEFAULT '',
+  page_title    TEXT NOT NULL DEFAULT '',
+  page_url      TEXT NOT NULL DEFAULT '',
+  modified_at   TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- 向量相似度检索索引（余弦距离）
+CREATE UNIQUE INDEX IF NOT EXISTS idx_note_chunks_owner_page_chunk
+  ON note_chunks (owner_openid, page_id, chunk_index);
+
 CREATE INDEX IF NOT EXISTS idx_note_chunks_embedding
-  ON note_chunks
-  USING hnsw (embedding vector_cosine_ops);
+  ON note_chunks USING hnsw (embedding vector_cosine_ops);
 
--- 按 page_id 查旧数据用
-CREATE INDEX IF NOT EXISTS idx_note_chunks_page_id
-  ON note_chunks (page_id);
+CREATE INDEX IF NOT EXISTS idx_note_chunks_owner_page
+  ON note_chunks (owner_openid, page_id);
 
--- 启用行级安全
 ALTER TABLE note_chunks ENABLE ROW LEVEL SECURITY;
 
--- 允许 service_role 完全访问（云函数用）
-CREATE POLICY "service_role_all" ON note_chunks
-  FOR ALL USING (true);
+-- Only the server-side service_role may touch this table. service_role bypasses RLS;
+-- never create a permissive USING (true) policy for PUBLIC/anon/authenticated.
+REVOKE ALL ON TABLE note_chunks FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE note_chunks TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE note_chunks_id_seq TO service_role;

@@ -1,11 +1,17 @@
 // cloudfunctions/authPollToken/index.js
+const crypto = require('crypto');
 const cloud = require('wx-server-sdk');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const { requireAllowed } = require('./auth');
 const db = cloud.database();
 
-const MS_TOKEN_URL = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
 const AZURE_CLIENT_ID = process.env.AZURE_CLIENT_ID || '';
+const AZURE_TENANT_ID = process.env.AZURE_TENANT_ID || 'common';
+const MS_TOKEN_URL = `https://login.microsoftonline.com/${encodeURIComponent(AZURE_TENANT_ID)}/oauth2/v2.0/token`;
+
+function tokenDocId(owner) {
+  return crypto.createHash('sha256').update(`token:${owner}`).digest('hex').slice(0, 32);
+}
 
 exports.main = async (event, context) => {
   const auth = requireAllowed(cloud);
@@ -13,7 +19,7 @@ exports.main = async (event, context) => {
   const owner = auth.openid;
   try {
     const authRecord = await db.collection('auth_state')
-      .where({ status: 'pending' })
+      .where({ owner_openid: owner, status: 'pending' })
       .orderBy('createdAt', 'desc')
       .limit(1)
       .get();
@@ -31,7 +37,15 @@ exports.main = async (event, context) => {
       return { code: 0, data: { status: 'expired' } };
     }
 
-    const postBody = `client_id=${encodeURIComponent(AZURE_CLIENT_ID)}&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code&device_code=${encodeURIComponent(record.deviceCode)}`;
+    const params = [
+      `client_id=${encodeURIComponent(AZURE_CLIENT_ID)}`,
+      'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code',
+      `device_code=${encodeURIComponent(record.deviceCode)}`
+    ];
+    if (process.env.AZURE_CLIENT_SECRET) {
+      params.push(`client_secret=${encodeURIComponent(process.env.AZURE_CLIENT_SECRET)}`);
+    }
+    const postBody = params.join('&');
 
     const tokenRes = await fetch(MS_TOKEN_URL, {
       method: 'POST',
@@ -51,8 +65,9 @@ exports.main = async (event, context) => {
 
     if (tokenData.access_token) {
       const expiresAt = new Date(Date.now() + tokenData.expires_in * 1000);
-      await db.collection('ms_graph_token').add({
+      await db.collection('ms_graph_token').doc(tokenDocId(owner)).set({
         data: {
+          owner_openid: owner,
           accessToken: tokenData.access_token,
           refreshToken: tokenData.refresh_token,
           expiresAt,
@@ -67,6 +82,9 @@ exports.main = async (event, context) => {
       return { code: 0, data: { status: 'authorized' } };
     }
 
+    await db.collection('auth_state').doc(record._id).update({
+      data: { status: 'error', error: tokenData.error || 'unknown_error' }
+    });
     return { code: 0, data: { status: 'error', error: tokenData.error } };
   } catch (err) {
     console.error('authPollToken error:', err);
