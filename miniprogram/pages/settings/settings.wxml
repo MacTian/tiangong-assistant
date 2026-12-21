@@ -1,4 +1,4 @@
-﻿<!-- miniprogram/pages/settings/settings.wxml -->
+<!-- miniprogram/pages/settings/settings.wxml -->
 <view class="container">
   <!-- OneNote Auth -->
   <view class="card">
@@ -18,22 +18,6 @@
     </view>
   </view>
 
-  <!-- Auto sync -->
-  <view class="card">
-    <view class="setting-item">
-      <view class="setting-left">
-        <view class="setting-icon sync-icon">
-          <text>🔄</text>
-        </view>
-        <view>
-          <text class="setting-label">自动同步</text>
-          <text class="setting-desc">每天 03:00</text>
-        </view>
-      </view>
-      <view class="setting-arrow">›</view>
-    </view>
-  </view>
-
   <!-- Clear knowledge base -->
   <view class="card">
     <view class="setting-item" bindtap="onClearTap">
@@ -42,6 +26,28 @@
           <text>🗑️</text>
         </view>
         <text class="setting-label danger">清空知识库</text>
+      </view>
+      <view class="setting-arrow">›</view>
+    </view>
+  </view>
+
+  <!-- Privacy and license management -->
+  <view class="card">
+    <view class="setting-item" bindtap="goPrivacy">
+      <view class="setting-left">
+        <view class="setting-icon about-icon">
+          <text>📜</text>
+        </view>
+        <text class="setting-label">隐私政策</text>
+      </view>
+      <view class="setting-arrow">›</view>
+    </view>
+    <view class="setting-item" bindtap="goAdmin">
+      <view class="setting-left">
+        <view class="setting-icon about-icon">
+          <text>🛡️</text>
+        </view>
+        <text class="setting-label">License 管理</text>
       </view>
       <view class="setting-arrow">›</view>
     </view>
@@ -61,6 +67,6 @@
   </view>
 
   <view class="footer">
-    <text class="version-text">天宫助手 v1.0.0</text>
+    <text class="version-text">天工助手 v2.0.0</text>
   </view>
 </view>

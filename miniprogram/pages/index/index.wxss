@@ -257,3 +257,33 @@
   font-size: 26rpx;
   color: #bbb;
 }
+
+.tools-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18rpx;
+}
+
+.tool-item {
+  width: calc(50% - 9rpx);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 24rpx 22rpx;
+  border-radius: 18rpx;
+  background: #f7f8fa;
+}
+
+.tool-item:active {
+  opacity: 0.75;
+}
+
+.tool-icon {
+  font-size: 36rpx;
+  margin-right: 14rpx;
+}
+
+.tool-name {
+  font-size: 27rpx;
+  color: #333;
+}

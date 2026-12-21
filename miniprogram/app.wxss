@@ -85,3 +85,8 @@ page {
   color: #bbb;
   margin-top: 12rpx;
 }
+
+/* Shared safe-area helper used by migrated pages. */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}

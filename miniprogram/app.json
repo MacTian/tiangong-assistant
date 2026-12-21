@@ -5,7 +5,21 @@
     "pages/notes/notes",
     "pages/note-detail/note-detail",
     "pages/sync/sync",
-    "pages/settings/settings"
+    "pages/settings/settings",
+    "pages/quote/quote",
+    "pages/favorites/favorites",
+    "pages/privacy/privacy",
+    "pages/finance/index/index",
+    "pages/finance/add/add",
+    "pages/finance/detail/detail",
+    "pages/finance/edit/edit",
+    "pages/admin/index/index",
+    "pages/admin/login/login",
+    "pages/admin/requests/requests",
+    "pages/admin/licenses/licenses",
+    "pages/admin/logs/logs",
+    "pages/admin/history/history",
+    "pages/admin/offline/offline"
   ],
   "tabBar": {
     "color": "#999999",
