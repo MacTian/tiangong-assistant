@@ -327,3 +327,14 @@ test('settings does not reschedule auth polling after the page was hidden mid-re
   assert.ok(page._pollTimer, 'coming back should resume polling');
   page.onUnload();
 });
+
+test('the About modal is synchronized with the unified v2 feature set and stack', () => {
+  const page = loadPage('pages/settings/settings.js', {
+    modules: { '../../utils/api': {}, '../../utils/storage': {} }
+  });
+  page.onAboutTap();
+  const content = page.__logs.modals.at(-1).content;
+  for (const keyword of ['v2.0.0', 'OneNote', '每日一言', '基金', 'License', 'Microsoft Graph', 'Supabase pgvector', 'OpenAI', 'DeepSeek']) {
+    assert.ok(content.includes(keyword), `About modal missing ${keyword}`);
+  }
+});

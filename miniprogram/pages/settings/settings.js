@@ -173,7 +173,7 @@ Page({
   onAboutTap() {
     wx.showModal({
       title: '关于天工助手',
-      content: '天工助手 v2.0.0\n\nOneNote 个人知识库问答 · 每日一言与收藏 · 基金追踪 · License 管理\n\n技术栈：微信小程序 + 微信云开发 + Supabase + DeepSeek',
+      content: '天工助手 v2.0.0\n\nOneNote 个人知识库问答 · 每日一言与收藏 · 基金追踪 · License 管理\n\n技术栈：微信小程序 + 微信云开发 + Supabase pgvector + Microsoft Graph（OneNote）+ DeepSeek Chat + OpenAI 兼容 Embedding（默认 OpenAI）\n\n首次使用请阅读隐私政策；云函数与第三方服务由部署者自行配置。',
       showCancel: false
     });
   }
